@@ -91,7 +91,7 @@ export function createApp(db, { openSignup = process.env.ALLOW_SIGNUP === 'true'
       db.query(`select id, type, amount, category, kind, party, note, to_char(at, 'YYYY-MM-DD"T"HH24:MI') as at, made from records where user_id = $1 order by at desc`, [user.id]),
       db.query(`select id, name, amount, day, start, coalesce(to_char("end", 'YYYY-MM-DD'), '') as "end", category, kind, note, made from commitments where user_id = $1 order by made`, [user.id])
     ]);
-    return { user: user.username, records: records.rows, commitments: commitments.rows, settings: { currency: user.currency, limit: user.month_limit } };
+    return { user: user.username, records: records.rows, commitments: commitments.rows, settings: { currency: user.currency, limit: user.month_limit, start: user.start_money } };
   }
   api.get('/data', async (req, res) => res.json(await everything(req.user)));
 
@@ -122,7 +122,7 @@ export function createApp(db, { openSignup = process.env.ALLOW_SIGNUP === 'true'
   }
   const saveSettings = async (q, user, s) => {
     const next = cleanSettings(s);
-    await q.query('update users set currency = $2, month_limit = $3 where id = $1', [user.id, next.currency, next.limit]);
+    await q.query('update users set currency = $2, month_limit = $3, start_money = $4 where id = $1', [user.id, next.currency, next.limit, next.start]);
     return next;
   };
   api.put('/settings', async (req, res) => res.json(await saveSettings(db, req.user, req.body)));

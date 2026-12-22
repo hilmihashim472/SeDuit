@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as L from '../../shared/logic.js';
 import { useApp } from '../app-context.js';
+import { readTheme, saveTheme } from '../theme.js';
 import { Icon } from '../art/pictures.jsx';
 import { Pundi } from '../art/Pundi.jsx';
 import { Notice, Radio } from '../components/shared.jsx';
@@ -19,30 +20,42 @@ export function Me() {
   return <>
     <header className="top me-top"><div className="wrap"><h1>Me and Pundi</h1>
       <p>{records.length ? `${count(records.length, 'record')} kept safe.` : 'No records yet.'}</p><Pundi mood="joy" /></div></header>
-    <div className="wrap me"><Notice /><Limit /><Currency /><Files /><Account /><Install /></div></>;
+    <div className="wrap me"><Notice />
+      <section className="panel stacked">
+        <Amount name="limit" title="Monthly limit" hint="The most you want to spend in a month. Leave it empty for no limit." saved="Limit saved." cleared="No limit now." />
+        <Amount name="start" title="Starting money" hint="What you had before your first record. It counts towards money left." saved="Starting money saved." cleared="Starting from zero." />
+        <Currency /></section>
+      <Files /><Look /><Account /><Install /></div></>;
 }
 
-function Limit() {
+/** One amount among the settings. Empty means none. */
+function Amount({ name, title, hint, saved, cleared }) {
   const { settings, saveSettings, attempt, say } = useApp();
-  const saved = settings.limit ? L.plainAmount(settings.limit) : '', [text, setText] = useState(saved);
-  useEffect(() => setText(saved), [saved]);
+  const now = settings[name] ? L.plainAmount(settings[name]) : '', [text, setText] = useState(now);
+  useEffect(() => setText(now), [now]);
   async function submit(e) {
     e.preventDefault();
-    const limit = text.trim() ? L.parseAmount(text) : 0;
-    if (limit === null) return say('Write the limit like 1500.');
-    e.target.elements.limit.blur();
-    if (await attempt(() => saveSettings({ ...settings, limit }))) say(limit ? 'Limit saved.' : 'No limit now.');
+    const amount = text.trim() ? L.parseAmount(text) : 0;
+    if (amount === null) return say('Write the amount like 1500.');
+    e.target.elements[name].blur();
+    if (await attempt(() => saveSettings({ ...settings, [name]: amount }))) say(amount ? saved : cleared);
   }
-  return <form className="panel" onSubmit={submit}><h2><label htmlFor="limit">Monthly limit</label></h2>
-    <p>The most you want to spend in a month. Leave it empty for no limit.</p>
-    <div className="field"><span>{settings.currency}</span><input id="limit" name="limit" inputMode="decimal" autoComplete="off" placeholder="0.00" maxLength="14" value={text} onChange={e => setText(e.target.value)} /><button className="small">Save</button></div></form>;
+  return <form onSubmit={submit}><h2><label htmlFor={name}>{title}</label></h2><p>{hint}</p>
+    <div className="field"><span>{settings.currency}</span><input id={name} name={name} inputMode="decimal" autoComplete="off" placeholder="0.00" maxLength="14" value={text} onChange={e => setText(e.target.value)} />
+      <button className="small" disabled={text === now}>Save</button></div></form>;
+}
+
+function Look() {
+  const [theme, setTheme] = useState(readTheme);
+  return <section className="panel"><h2>Look</h2><div className="switch of-three" role="group" aria-label="Look">
+    {[['auto', 'Like my phone'], ['light', 'Light'], ['dark', 'Dark']].map(([v, name]) => <Radio key={v} name="theme" value={v} now={theme} onPick={x => { setTheme(x); saveTheme(x); }}>{name}</Radio>)}</div></section>;
 }
 
 function Currency() {
   const { settings, saveSettings, attempt } = useApp();
-  return <section className="panel"><h2>Currency</h2><div className="chips wrapped" role="group" aria-label="Currency">
+  return <div><h2>Currency</h2><div className="chips wrapped" role="group" aria-label="Currency">
     {Object.entries(L.CURRENCIES).map(([c, name]) => <Radio key={c} className="chip" name="currency" value={c} now={settings.currency} onPick={currency => attempt(() => saveSettings({ ...settings, currency }))}><abbr title={name}>{c}</abbr></Radio>)}</div>
-    <p>This changes the sign only. Amounts are not converted.</p></section>;
+    <p>This changes the sign only. Amounts are not converted.</p></div>;
 }
 
 function Files() {

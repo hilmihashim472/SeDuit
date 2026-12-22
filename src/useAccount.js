@@ -13,11 +13,12 @@ const without = (list, id) => list.filter(x => x.id !== id);
 
 /**
  * Who is signed in, their data, and everything that changes it.
- * status: 'starting', 'ready', 'offline' (showing the kept copy), 'lost' (no answer and no copy)
+ * status: 'starting' (nothing to show yet), 'checking' (showing the kept copy while asking for news), 'ready',
+ * 'offline' (still the kept copy), 'lost' (no answer and no copy)
  */
 export function useAccount() {
-  const [data, setData] = useState(EMPTY);
-  const [status, setStatus] = useState('starting');
+  const [data, setData] = useState(() => { const copy = readCopy(); return copy?.user ? tidy(copy) : EMPTY; }); // opens at once
+  const [status, setStatus] = useState(data.user ? 'checking' : 'starting');
   const [signup, setSignup] = useState('');       // 'first', 'open' or '': see server/app.js
   const changes = useRef(0); // goes up with every change, so a slower answer from before it is not shown
 
@@ -34,9 +35,7 @@ export function useAccount() {
       } catch (e) {
         if (changes.current !== before) return;
         if (e.status === 401) return signedOut(e.body.signup);
-        const copy = readCopy();
-        if (copy) setData(old => old.user ? old : tidy(copy));
-        setStatus(copy ? 'offline' : 'lost');
+        setStatus(readCopy() ? 'offline' : 'lost');
       }
     }
     /** Save on the server first, then on screen. Throws when it was not saved. */

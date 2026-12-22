@@ -38,7 +38,7 @@ export async function endSession(db, req, res) {
 export async function whoIs(db, req, res) {
   const token = readCookie(req);
   if (!token) return null;
-  const { rows: [s] } = await db.query(`select u.id, u.username, u.password_hash, u.currency, u.month_limit, s.expires_at
+  const { rows: [s] } = await db.query(`select u.id, u.username, u.password_hash, u.currency, u.month_limit, u.start_money, s.expires_at
     from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()`, [hashToken(token)]);
   if (!s) return null;
   if (s.expires_at - Date.now() < KEEP - 7 * DAY) {

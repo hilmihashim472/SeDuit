@@ -7,11 +7,11 @@
 
 A money diary for your phone. Write down money in and money out, where it came from or went, what it was for, and whether it was cash, online, debit card or credit card. Pundi, a little coin purse, keeps you company.
 
-- **Home**: money left, this month in and out, your monthly limit, latest records
+- **Home**: money left, this month in and out, how much you can spend a day, latest records, and **Add again** for the things you pay for often
 - **Commitments**: rent, loans, bills. Set up once, listed every month with a due day, ticked off when paid (which adds the record for you)
-- **Records**: every record by month, with search and filters
-- **Report**: six months side by side, then what it was for, kind of money, and who
-- **Me**: monthly limit, currency, backup, spreadsheet export, password
+- **Records**: every record by month, with search and filters. Swipe to change month, or tap its name to jump
+- **Report**: this month against the last one, six months side by side, then what it was for, kind of money, and who. Tap any bar to see its records
+- **Me**: monthly limit, starting money, currency, light or dark, backup, spreadsheet export, password
 
 React and Vite in the browser, Node and Express on the server, Postgres for the data. One container serves both the app and its API.
 
@@ -85,12 +85,13 @@ TEST_DATABASE_URL=postgres://seduit:seduit@localhost:5432/seduit npm test     # 
 | `src/screens/` | Home, Records, Report, Commitments, Me, sign-in |
 | `src/components/` | The add and edit forms, rows and other shared parts |
 | `src/useAccount.js` | Loading and saving, and the offline copy |
+| `src/motion.js`, `src/theme.js` | Slides, swipes and counting; light and dark |
 | `src/art/` | Pundi, the pictures and the logo, all hand-drawn SVG. No emoji, no icon library |
 | `src/style.css` | Colours (light and dark), layout, Pundi's movements |
 | `shared/logic.js` | Amounts, dates, totals, search and input checks, used by both sides |
 | `server/app.js` | The API |
 | `server/auth.js` | Passwords and sessions |
-| `server/migrations/` | Database tables. Add `002_something.sql` to change them, never edit an old one |
+| `server/migrations/` | Database tables. Add `003_something.sql` to change them, never edit an old one |
 | `public/sw.js` | Lets the app open with no signal |
 | `logo/` | The logo files |
 

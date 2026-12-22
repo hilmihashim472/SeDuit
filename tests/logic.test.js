@@ -92,3 +92,32 @@ test('commitments from a backup are checked', () => {
   for (const bad of [{ name: ' ' }, { day: 0 }, { day: 32 }, { amount: 1.5 }, { start: '2026-13' }, { end: '2026-11-30x' }, { end: '2027-02-31' }, { end: '2026-11-01' }]) assert.equal(L.cleanCommitment(com(bad)), null);
   assert.match(L.newId('c'), /^c[\w-]{6,24}$/);
 });
+
+test('regulars are what comes up more than once, newest amount', () => {
+  const list = [rec({ id: 'r1', amount: 650 }), rec({ id: 'r2', amount: 600, at: '2026-12-20T08:00' }), rec({ id: 'r3', party: 'Once' }),
+    rec({ id: 'r4', party: 'Old', at: '2026-05-01T08:00' }), rec({ id: 'r5', party: 'Old', at: '2026-05-02T08:00' }),
+    rec({ id: 'rpay-cabc-2026-12', party: 'Rent' }), rec({ id: 'rpay-cabc-2026-11', party: 'Rent' })];
+  assert.deepEqual(L.regulars(list, now).map(r => [r.party, r.amount]), [['Mak Cik stall', 650]]);
+});
+test('a running month is compared with the same days of the last one', () => {
+  const list = [rec({ amount: 1000 }), rec({ at: '2026-11-22T10:00', amount: 1500 }), rec({ at: '2026-11-25T10:00', amount: 9000 }), rec({ at: '2026-10-31T10:00', amount: 500 })];
+  assert.deepEqual(L.versus(list, '2026-12', now), { before: '2026-11', running: true, more: -500 });
+  assert.deepEqual(L.versus(list, '2026-11', now), { before: '2026-10', running: false, more: 10000 });
+  assert.equal(L.versus(list, '2026-10', now), null);
+});
+test('the daily allowance sets commitments aside', () => {
+  const c = L.cleanCommitment({ id: 'cabcdefgh', name: 'Rent', amount: 50000, day: 28, start: '2026-12' });
+  const a = L.allowance([rec({ amount: 10000 })], [c], 100000, now); // 400.00 free over 10 days, today included
+  assert.deepEqual([a.free, a.days, a.perDay, a.until], [40000, 10, 4000, '2026-12-31']);
+  assert.equal(L.allowance([rec({ amount: 60000 })], [c], 100000, now).perDay, 0);
+  const paid = L.payment(c, '2026-12', now);
+  assert.equal(L.allowance([rec({ amount: 10000 }), paid], [c], 100000, now).perDay, 4000); // paying it changes nothing
+});
+test('starting money counts, and names are suggested while typing', () => {
+  assert.equal(L.moneyLeft([rec()], L.cleanSettings({ start: 10000 })), 8750);
+  assert.equal(L.cleanSettings({ start: -5 }).start, 0);
+  const list = [rec(), rec({ party: 'Mydin' })];
+  assert.deepEqual(L.recentParties(list, 'out', 'my').map(r => r.party), ['Mydin']);
+  assert.deepEqual(L.recentParties(list, 'out', 'mydin'), []);
+  assert.equal(L.search(list, { cat: 'food', party: 'Mydin' }).length, 1);
+});

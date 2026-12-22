@@ -6,7 +6,7 @@ import { AmountBox, CategoryChoices, KindChoices, Sheet, useMistake } from './Sh
 
 const LENGTHS = [[6, '6 months'], [12, '1 year'], [24, '2 years'], [60, '5 years']];
 
-export function CommitmentSheet({ commitment, startMonth, onSave, onDelete, onClose }) {
+export function CommitmentSheet({ commitment, startMonth, leaving, onSave, onDelete, onClose }) {
   const { cash, say, thisMonth } = useApp(), mistake = useMistake();
   const [form, setForm] = useState(() => commitment
     ? { ...commitment, amount: L.plainAmount(commitment.amount), ends: commitment.end ? 'yes' : 'no' }
@@ -26,7 +26,7 @@ export function CommitmentSheet({ commitment, startMonth, onSave, onDelete, onCl
     await onSave(c);
   }
 
-  return <Sheet className="plan" title={commitment ? 'Edit commitment' : 'New commitment'} saveText={commitment ? 'Save changes' : 'Add commitment'}
+  return <Sheet leaving={leaving} className="plan" title={commitment ? 'Edit commitment' : 'New commitment'} saveText={commitment ? 'Save changes' : 'Add commitment'}
     onSubmit={submit} onClose={onClose} onDelete={commitment && (() => onDelete(commitment))} deleteLabel="Delete this commitment"
     top={<><p className="amount-label">Every month</p><AmountBox value={form.amount} onChange={v => set({ amount: v })} wrong={mistake.at('amount')} focus={!commitment} /></>}>
     <div className="block"><label htmlFor="party">What is it?</label>

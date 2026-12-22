@@ -101,10 +101,10 @@ test('records and commitments come back exactly as saved', { skip }, async () =>
   await a('PUT', '/records/rabcdefgh', rec({ amount: 9_999_999_999, party: "Mak's <b> \u{1F600} \\ \"stall\"" }));
   await a('PUT', '/commitments/cabcdefgh', plan());
   await a('PUT', '/commitments/cnoendnow', plan({ id: 'cnoendnow', end: '', made: 3 }));
-  await a('PUT', '/settings', { currency: 'S$', limit: 150000 });
+  await a('PUT', '/settings', { currency: 'S$', limit: 150000, start: 20000 });
   const { body } = await a('GET', '/data');
   assert.deepEqual(body, { user: 'keeper', records: [rec({ amount: 9_999_999_999, party: "Mak's <b> \u{1F600} \\ \"stall\"" })],
-    commitments: [plan(), plan({ id: 'cnoendnow', end: '', made: 3 })], settings: { currency: 'S$', limit: 150000 } });
+    commitments: [plan(), plan({ id: 'cnoendnow', end: '', made: 3 })], settings: { currency: 'S$', limit: 150000, start: 20000 } });
   await a('DELETE', '/records/rabcdefgh'); await a('DELETE', '/commitments/cabcdefgh');
   const left = (await a('GET', '/data')).body;
   assert.equal(left.records.length, 0); assert.equal(left.commitments.length, 1);

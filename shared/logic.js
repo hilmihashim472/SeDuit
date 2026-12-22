@@ -6,7 +6,7 @@ export const CATS = {
 };
 export const KINDS = { cash: 'Cash', online: 'Online', debit: 'Debit card', credit: 'Credit card' };
 export const CURRENCIES = { RM: 'Ringgit', 'S$': 'Singapore dollar', Rp: 'Rupiah', '$': 'US dollar', '£': 'Pound', '€': 'Euro' };
-export const DEFAULTS = { currency: 'RM', limit: 0 };
+export const DEFAULTS = { currency: 'RM', limit: 0, start: 0 }; // start: money there was before the first record
 const MAX = 9_999_999_999;
 
 export const catName = r => CATS[r.type][r.category] || 'Other';
@@ -64,6 +64,7 @@ export function totals(list) {
   t.left = t.in - t.out;
   return t;
 }
+export const moneyLeft = (records, settings) => settings.start + totals(records).left;
 export const inMonth = (list, key) => list.filter(r => monthOf(r.at) === key);
 
 /** Sum by a key, largest first: [{ key, sum, count, share }] */
@@ -90,21 +91,43 @@ export function byDay(list) {
   return days;
 }
 
-export function search(list, { q = '', type = 'all', kind = 'all', cur = 'RM' } = {}) {
+export function search(list, { q = '', type = 'all', kind = 'all', cat = '', party = '', cur = 'RM' } = {}) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return list.filter(r => {
     if (type !== 'all' && r.type !== type) return false;
     if (kind !== 'all' && r.kind !== kind) return false;
+    if (cat && r.category !== cat) return false;
+    if (party && r.party !== party) return false;
     const hay = `${r.party} ${r.note} ${catName(r)} ${KINDS[r.kind]} ${plainAmount(r.amount)} ${money(r.amount, cur)}`.toLowerCase();
     return words.every(w => hay.includes(w));
   });
 }
 
-/** Names used before, most recent first, for one direction of money. */
-export function recentParties(list, type, n = 6) {
+/** Names used before, most recent first, for one direction of money. With some letters typed, only names that hold them. */
+export function recentParties(list, type, letters = '', n = 6) {
   const seen = new Map();
   for (const r of newestFirst(list)) if (r.type === type && r.party && !seen.has(r.party.toLowerCase())) seen.set(r.party.toLowerCase(), r);
-  return [...seen.values()].slice(0, n);
+  const q = letters.trim().toLowerCase();
+  return [...seen].filter(([name]) => name.includes(q) && name !== q).map(([, r]) => r).slice(0, n);
+}
+
+/** Things written down more than once in the last 60 days, most often first, each with its latest amount. */
+export function regulars(list, now = new Date(), n = 8) {
+  const since = dayOf(stamp(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 60))), seen = new Map();
+  for (const r of newestFirst(list)) {
+    if (!r.party || r.id.startsWith('rpay-') || dayOf(r.at) < since) continue;
+    const key = [r.type, r.party.toLowerCase(), r.category].join('|'), e = seen.get(key);
+    if (e) e.count++; else seen.set(key, { r, count: 1 });
+  }
+  return [...seen.values()].filter(e => e.count > 1).sort((a, b) => b.count - a.count).slice(0, n).map(e => e.r);
+}
+
+/** Money out in a month against the month before. The running month is compared up to the same day, which is only fair. */
+export function versus(list, month, now = new Date()) {
+  const before = shiftMonth(month, -1), running = month === monthOf(stamp(now)), day = running ? now.getDate() : 31;
+  const out = key => totals(inMonth(list, key).filter(r => Number(r.at.slice(8, 10)) <= day)).out;
+  const was = out(before);
+  return was ? { before, running, more: out(month) - was } : null;
 }
 
 /** A round axis top at or above the largest value. */
@@ -154,6 +177,13 @@ export function plan(commitments, records, month, now = new Date()) {
   return { items, all, done, toPay: all - done };
 }
 
+/** What can still be spent this month under the limit, once unpaid commitments are set aside, and what that is a day. */
+export function allowance(records, commitments, limit, now = new Date()) {
+  const month = monthOf(stamp(now)), last = new Date(now.getFullYear(), now.getMonth() + 1, 0), days = last.getDate() - now.getDate() + 1;
+  const { toPay } = plan(commitments, records, month, now), free = limit - totals(inMonth(records, month)).out - toPay;
+  return { toPay, free, days, until: dayOf(stamp(last)), perDay: free > 0 ? Math.floor(free / days / 10) * 10 : 0 };
+}
+
 export function payment(c, month, now = new Date()) {
   const past = month < monthOf(stamp(now)); // catching up on an old month: use the day it was due
   return { id: payId(c, month), type: 'out', amount: c.amount, category: c.category, kind: c.kind, party: c.name, note: c.note, at: past ? dueDay(c, month) + 'T12:00' : stamp(now), made: now.getTime() };
@@ -178,9 +208,9 @@ export function cleanCommitment(x) {
 }
 
 /** What Pundi feels and says on the home screen. */
-export function pundiSays(records, { currency: cur, limit }, now = new Date(), commitments = []) {
+export function pundiSays(records, { currency: cur, limit, start }, now = new Date(), commitments = []) {
   const next = plan(commitments, records, monthOf(stamp(now)), now).items.find(i => !i.paid && i.days <= 3);
-  if (!records.length && !next) return ['happy', "Hi, I'm Pundi. Feed me your first record."];
+  if (!records.length && !next) return ['happy', start ? 'Thank you. Now feed me your first record.' : "Hi, I'm Pundi. I look after your money."];
   const today = dayOf(stamp(now));
   const month = totals(inMonth(records, monthOf(today)));
   if (limit && month.out > limit) return ['worried', `${money(month.out - limit, cur)} over your limit this month.`];
@@ -207,9 +237,10 @@ export function cleanRecord(x) {
     made: made(x.made)
   };
 }
+const amountOrNone = v => Number.isSafeInteger(v) && v > 0 && v <= MAX ? v : 0;
 export const cleanSettings = s => ({
   currency: Object.hasOwn(CURRENCIES, s?.currency) ? s.currency : DEFAULTS.currency,
-  limit: Number.isSafeInteger(s?.limit) && s.limit > 0 && s.limit <= MAX ? s.limit : 0
+  limit: amountOrNone(s?.limit), start: amountOrNone(s?.start)
 });
 export const newId = (kind = 'r') => kind + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
