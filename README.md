@@ -45,4 +45,4 @@ On a normal website, in that browser on that device only. Nothing is sent anywhe
 | `css/style.css` | Colours (light and dark), layout, Pundi's movements |
 | `sw.js` | Offline copy of the app files |
 
-Fonts are Mochiy Pop One and M PLUS Rounded 1c, both under the SIL Open Font License (see `fonts/`).
+The font is Plus Jakarta Sans, under the SIL Open Font License (see `fonts/`).

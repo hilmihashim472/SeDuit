@@ -68,8 +68,8 @@ function home() {
   <div class="wrap home">
     ${notice()}
     <section class="flow" aria-label="${esc(L.monthName(now))}">
-      <button type="button" class="in" data-act="see" data-type="in">${icon('in')}<span>In, ${esc(L.monthName(now))}</span><b>${cash(t.in)}</b></button>
-      <button type="button" class="out" data-act="see" data-type="out">${icon('out')}<span>Out, ${esc(L.monthName(now))}</span><b>${cash(t.out)}</b></button>
+      <button type="button" class="in" data-act="see" data-type="in"><span>${icon('in')}In, ${esc(L.monthName(now))}</span><b>${cash(t.in)}</b></button>
+      <button type="button" class="out" data-act="see" data-type="out"><span>${icon('out')}Out, ${esc(L.monthName(now))}</span><b>${cash(t.out)}</b></button>
     </section>
     ${records.length ? `
     <aside>
@@ -80,7 +80,7 @@ function home() {
       : `<a class="nudge" href="#me">${bigCoin()}<span><b>Set a monthly limit</b>Pundi tells you when you get close.</span>${icon('right')}</a>`}
       ${top.length ? `<section class="most"><h2>Most spent on</h2><div>${top.map(e => `<span>${catPic(e.key)}<b>${esc(L.CATS.out[e.key])}</b><small>${cash(e.sum)}</small></span>`).join('')}</div></section>` : ''}
     </aside>
-    <section class="latest"><header><h2>Latest</h2><a href="#records">See all</a></header>${dayBlocks(latest)}</section>`
+    <section class="latest"><header class="head"><h2>Latest</h2><a class="link" href="#records">See all</a></header>${dayBlocks(latest)}</section>`
     : loading || trouble() ? '' : `<div class="first"><p>Write down what comes in and what goes out. Pundi adds it up.</p>${addButton('Add my first record')}</div><div class="solo">${homeCommitments()}</div>`}
   </div>`;
 }
@@ -90,18 +90,19 @@ function home() {
 const planFor = month => L.plan(state.commitments, state.records, month);
 const dueText = i => i.paid ? `paid ${L.dayShort(L.dayOf(i.paid.at))}` : i.days < 0 ? `was due ${L.dayShort(i.due)}`
   : i.days === 0 ? 'due today' : i.days === 1 ? 'due tomorrow' : `due ${L.dayShort(i.due)}`;
+const capital = t => t[0].toUpperCase() + t.slice(1);
 const dueRow = (i, month) => `<li class="due ${i.paid ? 'is-paid' : ''}">
   <button type="button" class="due-main" data-act="edit-commit" data-id="${esc(i.c.id)}">${catPic(i.c.category)}
-    <span class="row-text"><b>${esc(i.c.name)}</b><small><strong>${cash(i.amount)}</strong> <span class="${!i.paid && i.days < 0 ? 'late' : ''}">${dueText(i)}</span></small>
-    ${i.c.end ? `<small><span>Payment ${i.nth} of ${L.turns(i.c)},</span> <span>ends ${esc(L.dayLong(i.c.end))}</span></small>` : ''}${i.c.note ? `<small>${esc(i.c.note)}</small>` : ''}</span></button>
-  <button type="button" class="pay" id="pay-${esc(i.c.id)}" data-act="pay" data-id="${esc(i.c.id)}" data-month="${month}" aria-pressed="${!!i.paid}" aria-label="${esc(i.c.name)}, ${i.paid ? 'paid. Tap to undo' : 'mark as paid'}">${i.paid ? icon('check') + 'Paid' : 'Mark paid'}</button></li>`;
+    <span class="row-text"><b>${esc(i.c.name)}</b><small class="${!i.paid && i.days < 0 ? 'late' : ''}">${capital(dueText(i))}</small>
+    ${i.c.end ? `<small>Payment ${i.nth} of ${L.turns(i.c)}</small>` : ''}${i.c.note ? `<small>${esc(i.c.note)}</small>` : ''}</span></button>
+  <div class="due-side"><strong>${cash(i.amount)}</strong><button type="button" class="pay" id="pay-${esc(i.c.id)}" data-act="pay" data-id="${esc(i.c.id)}" data-month="${month}" aria-pressed="${!!i.paid}" aria-label="${esc(i.c.name)}, ${i.paid ? 'paid. Tap to undo' : 'mark as paid'}">${i.paid ? icon('check') + 'Paid' : 'Mark paid'}</button></div></li>`;
 const paidBar = p => `<div class="meter" role="img" aria-label="${Math.round(p.done / p.all * 100)}% paid"><i style="width:${p.done / p.all * 100}%"></i></div>`;
 
 function homeCommitments() {
   if (!state.commitments.length) return `<a class="nudge" href="#commitments"><span class="nudge-ico">${icon('calendar')}</span><span><b>Add monthly commitments</b>Rent, loans, phone bill: set once, due every month.</span>${icon('right')}</a>`;
   const month = thisMonth(), p = planFor(month), open = p.items.filter(i => !i.paid);
   const left = L.totals(state.records).left;
-  return `<section class="commit"><header><h2>Commitments</h2><a href="#commitments">See all</a></header>
+  return `<section class="commit"><header class="head"><h2>Commitments</h2><a class="link" href="#commitments">See all</a></header>
     ${!p.items.length ? `<p>Nothing due in ${esc(L.monthName(month))}.</p>` : `${paidBar(p)}
     <p>${p.toPay ? `<b>${cash(p.toPay)}</b> still to pay. After that you have <b>${cash(left - p.toPay)}</b>.` : `All paid for ${esc(L.monthName(month))}.`}</p>
     ${open.length ? `<ul class="rows">${open.slice(0, 3).map(i => dueRow(i, month)).join('')}</ul>` : ''}`}</section>`;
@@ -122,7 +123,7 @@ function commitments() {
     : nothing(any ? 'sleepy' : 'happy', any ? `Nothing due in ${L.monthName(ui.due)}.` : 'Rent, car loan, phone bill, Netflix. Tell me once and I will list them every month.')}
     ${state.status === 'loading' ? '' : `<button type="button" class="big wide" data-act="add-commit">${icon('plus')}Add a commitment</button>`}
     ${waiting.length ? `<section class="waiting"><h2>Not running in ${esc(L.monthName(ui.due))}</h2><ul class="rows">${waiting.map(c => `<li class="due"><button type="button" class="due-main" data-act="edit-commit" data-id="${esc(c.id)}">${catPic(c.category)}
-      <span class="row-text"><b>${esc(c.name)}</b><small><strong>${cash(c.amount)}</strong> ${c.start > ui.due ? `starts ${esc(L.monthName(c.start))}` : `ended ${esc(L.dayLong(c.end))}`}</small></span></button></li>`).join('')}</ul></section>` : ''}
+      <span class="row-text"><b>${esc(c.name)}</b><small>${c.start > ui.due ? `Starts ${esc(L.monthName(c.start))}` : `Ended ${esc(L.dayLong(c.end))}`}</small></span></button><div class="due-side"><strong>${cash(c.amount)}</strong></div></li>`).join('')}</ul></section>` : ''}
   </div>`;
 }
 
@@ -334,8 +335,16 @@ const kindChoices = () => `<fieldset class="block"><legend>Kind of money</legend
         ${Object.entries(L.KINDS).map(([k, v]) => `<label><input type="radio" id="k-${k}" name="kind" value="${k}"><span>${kindPic(k)}${v}</span></label>`).join('')}</div></fieldset>`;
 const catChoices = type => Object.entries(L.CATS[type]).map(([k, v]) =>
   `<label><input type="radio" id="c-${k}" name="category" value="${k}" ${form.category === k ? 'checked' : ''}><span>${catPic(k)}${v}</span></label>`).join('');
+/** The amount box is as wide as the number, so it stays centred. */
+const ruler = document.createElement('canvas').getContext('2d');
+function fitAmount() {
+  const el = sheet.querySelector('#amount'), s = getComputedStyle(el);
+  ruler.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  el.style.width = Math.ceil(ruler.measureText(el.value || el.placeholder).width) + 6 + 'px';
+}
 function showSheet(edit) {
   sheet.showModal();
+  fitAmount();
   sheet.querySelector('.sheet-body').scrollTop = 0;
   sheet.querySelector(edit ? '[data-act=close]' : '#amount').focus();
 }
@@ -423,6 +432,7 @@ sheet.addEventListener('input', e => {
   form[name] = value;
   if (name === 'at') form.timed = true;
   if (name === 'type') sideOfSheet();
+  if (name === 'amount') fitAmount();
   if (name === 'ends' && value === 'yes' && !form.end) setEnd(12);
   if (form.what) endOfSheet();
   const help = sheet.querySelector(`#${name}-help`);
