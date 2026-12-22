@@ -25,8 +25,9 @@ const FACES = {
     <ellipse cx="120" cy="165" rx="5" ry="6" fill="#1d1446"/>`
 };
 
-// The S stamped on every SeDuit coin.
-const stamped = (color, w = 3.4) => `<path d="M4.6-4.2C2.5-7.4-5-6.800-4.600-2.800-4.200.6 4.800-.6 4.800 3.200 4.800 7-3 7.200-5 4" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
+// The S from the logo, stamped on every coin.
+const HALF = 'M26 7H50a3 3 0 0 1 3 3V21.5a3 3 0 0 1-3 3H30.75V37H26a15 15 0 0 1 0-30z';
+const stamped = color => `<g fill="${color}" transform="scale(.27) translate(-32 -32)"><path d="${HALF}"/><path d="${HALF}" transform="rotate(180 32 32)"/></g>`;
 
 const coin = (x, y, s = 1, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">
   <circle cy="2.500" r="16" fill="#d98a00"/><circle r="16" fill="#ffc933"/><circle r="11.500" fill="#ffdf7a"/>

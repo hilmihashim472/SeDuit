@@ -39,7 +39,7 @@ On a normal website, in that browser on that device only. Nothing is sent anywhe
 | `js/logic.js` | Amounts, dates, totals, search, backup checks. No screen code |
 | `js/store.js` | Saving and loading |
 | `js/art.js` | Pundi, category pictures, icons |
-| `logo/` | The logo: side by side, light text for dark backgrounds, stacked, and the purse alone. SVG and PNG |
+| `logo/` | The logo: side by side, light text for dark backgrounds, stacked, the S alone, and the app icon. SVG and PNG |
 | `js/logo.js` | The same logo for the app header |
 | `js/app.js` | Screens and the add sheet |
 | `css/style.css` | Colours (light and dark), layout, Pundi's movements |

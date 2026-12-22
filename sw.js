@@ -1,7 +1,7 @@
 // Keeps SeDuit working with no signal. Records are not stored here: see js/store.js.
 // Change the number when files are added or removed.
-const CACHE = 'seduit-6';
-const FILES = ['./', 'css/style.css', 'js/app.js', 'js/logic.js', 'js/store.js', 'js/art.js', 'js/logo.js', 'logo/seduit-mark.svg', 'manifest.webmanifest',
+const CACHE = 'seduit-7';
+const FILES = ['./', 'css/style.css', 'js/app.js', 'js/logic.js', 'js/store.js', 'js/art.js', 'js/logo.js', 'logo/seduit-icon.svg', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/plus-jakarta-sans-latin.woff2'];
 

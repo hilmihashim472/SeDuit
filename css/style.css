@@ -3,7 +3,7 @@
 :root{
   color-scheme:light;
   --bg:#edf9f5;--card:#fff;--ink:#0e2f33;--soft:#476a6b;--line:#d8ede6;--sunk:#d9f0e8;
-  --hero:#5fd6b8;--hero-ink:#0e2f33;
+  --hero:#5fd6b8;--hero-ink:#0e2f33;--mark:#3f51e6;
   --in:#3457e0;--out:#e8552d;--in-text:#2a49c4;--out-text:#b23a14;
   --in-solid:#3457e0;--out-solid:#c9431c;--gold:#ffc933;--gold-deep:#d98a00;
   --lg:20px;--md:14px;
@@ -13,13 +13,13 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   color-scheme:dark;
   --bg:#0a201e;--card:#12342f;--ink:#e6f7f1;--soft:#9cc4b9;--line:#1f4a43;--sunk:#1f4a43;
-  --hero:#0f5f52;--hero-ink:#e6f7f1;
+  --hero:#0f5f52;--hero-ink:#e6f7f1;--mark:#fff;
   --in:#6f8cff;--out:#e8693f;--in-text:#a9baff;--out-text:#ffae8f;
 }}
 :root[data-theme=dark]{
   color-scheme:dark;
   --bg:#0a201e;--card:#12342f;--ink:#e6f7f1;--soft:#9cc4b9;--line:#1f4a43;--sunk:#1f4a43;
-  --hero:#0f5f52;--hero-ink:#e6f7f1;
+  --hero:#0f5f52;--hero-ink:#e6f7f1;--mark:#fff;
   --in:#6f8cff;--out:#e8693f;--in-text:#a9baff;--out-text:#ffae8f;
 }
 
@@ -66,7 +66,7 @@ h2{font-size:17px;font-weight:700;line-height:1.3;letter-spacing:-.01em}
 .hero{overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) 168px;grid-template-rows:auto auto 1fr;column-gap:12px;padding-top:16px}
 .brand{grid-column:1/-1}
-.logo{height:32px;width:auto}
+.logo{height:30px;width:auto}
 .left-now{grid-column:1/-1;margin-top:20px}
 .left-now p:first-child{font-size:14px;font-weight:600;line-height:1.4}
 .sum{font-size:min(36px,calc((100vw - 40px)/var(--n)/.64));font-weight:800;line-height:1.25;letter-spacing:-.03em;white-space:nowrap}
@@ -323,7 +323,7 @@ select.text{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3
   #nav{inset:0 auto 0 0;width:96px;height:auto;padding:24px 8px;grid-template-columns:1fr;grid-auto-rows:auto;align-content:start;gap:10px;border-top:0;border-right:1px solid var(--line)}
   #add{margin:0 auto 12px;order:-1}
   .hero .wrap{grid-template-columns:minmax(0,1fr) 230px 210px;grid-template-rows:auto 1fr;padding-top:28px}
-  .brand,.left-now{grid-column:1}.brand{grid-row:1}.logo{height:38px}
+  .brand,.left-now{grid-column:1}.brand{grid-row:1}.logo{height:36px}
   .left-now{grid-row:2;align-self:center;margin:0 0 32px}
   .sum{font-size:min(46px,calc((100vw - 660px)/var(--n)/.64))}
   .bubble{grid-column:2;grid-row:1/3;margin:46px 4px 0 0;justify-self:end;font-size:15px}
