@@ -8,3 +8,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?}
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
+    networks: [coolify]
+# Coolify's own network, where its databases and its proxy are. Without it the app cannot find the database (EAI_AGAIN).
+networks:
+  coolify:
+    external: true
