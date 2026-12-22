@@ -14,7 +14,7 @@ export const BigCoin = ({ className }) => <svg className={className} viewBox="-2
 export const GhostCoin = ({ className }) => <svg className={className} viewBox="-17 -17 34 34" aria-hidden="true">
   <circle r="14.5" fill="none" stroke="#fff" strokeWidth="4" /><circle r="10" fill="#fff" opacity=".55" /><g transform="rotate(-14)"><Stamp color="#fff" /></g></svg>;
 
-/* ---------- Pundi, the coin purse ---------- */
+/* ---------- Fendi, the coin purse ---------- */
 
 const FACES = {
   happy: <>
@@ -40,9 +40,9 @@ const FACES = {
 };
 
 /** move: 'eat', 'give' or 'poke' plays once. Change the key to play it again. */
-export function Pundi({ mood = 'happy', move = '' }) {
-  const id = 'pundi' + useId().replace(/\W/g, '');
-  return <svg className={`pundi ${move}`} viewBox="0 0 240 240" aria-hidden="true">
+export function Fendi({ mood = 'happy', move = '' }) {
+  const id = 'fendi' + useId().replace(/\W/g, '');
+  return <svg className={`fendi ${move}`} viewBox="0 0 240 240" aria-hidden="true">
   <defs><clipPath id={id}><path d="M48 106C14 138 12 214 68 221q52 6 104 0C228 214 226 138 192 106 170 92 70 92 48 106z"/></clipPath></defs>
   <ellipse className="p-shadow" cx="120" cy="228" rx="80" ry="8" fill="#06302b" opacity=".22"/>
   <g className="p-all">
@@ -77,7 +77,7 @@ export function Pundi({ mood = 'happy', move = '' }) {
   </g></svg>;
 }
 
-/** The slab of kuih lapis Pundi sits on. */
+/** The slab of kuih lapis Fendi sits on. */
 export const Lapis = () => <svg className="lapis" viewBox="0 0 260 76" aria-hidden="true">
   <path d="M8 18 34 2h218l-26 16z" fill="#fff" /><path d="M8 18 34 2h218l-26 16z" fill="#bdebcf" opacity=".6" />
   {['#14835a', '#fff', '#7ccf9d', '#fff', '#14835a'].map((c, i) => <g key={i} fill={c}>

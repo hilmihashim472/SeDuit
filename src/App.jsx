@@ -4,7 +4,7 @@ import { AppContext } from './app-context.js';
 import { useAccount } from './useAccount.js';
 import { buzz, useSlide } from './motion.js';
 import { Icon } from './art/pictures.jsx';
-import { Pundi } from './art/Pundi.jsx';
+import { Fendi } from './art/Fendi.jsx';
 import { RecordSheet, isTyped } from './components/RecordSheet.jsx';
 import { CommitmentSheet } from './components/CommitmentSheet.jsx';
 import { SignIn } from './screens/SignIn.jsx';
@@ -22,9 +22,9 @@ const ALL = { q: '', type: 'all', kind: 'all', cat: '', party: '' };
 
 export function App() {
   const account = useAccount();
-  if (account.status === 'starting') return <main className="splash"><Pundi mood="sleepy" /></main>;
+  if (account.status === 'starting') return <main className="splash"><Fendi mood="sleepy" /></main>;
   if (account.user) return <Diary key={account.user} account={account} />;
-  if (account.status === 'lost') return <main className="splash"><Pundi mood="worried" /><p>SeDuit cannot be reached. Check your connection.</p>
+  if (account.status === 'lost') return <main className="splash"><Fendi mood="worried" /><p>SeDuit cannot be reached. Check your connection.</p>
     <button type="button" className="big" onClick={account.load}>Try again</button></main>;
   return <SignIn account={account} />;
 }
@@ -38,7 +38,7 @@ function Diary({ account }) {
   const [find, setFind] = useState(ALL);
   const [sheet, setSheet] = useState(null);        // { what: 'record' or 'commitment', item, again, leaving, n }
   const [draft, setDraft] = useState(null);        // an unsaved new record survives closing the sheet
-  const [move, setMove] = useState({ name: '', n: 0 }); // what Pundi is doing
+  const [move, setMove] = useState({ name: '', n: 0 }); // what Fendi is doing
   const [toast, setToast] = useState({ text: '' });
 
   const already = useRef(false); // the phone's own back swipe has moved the screen itself

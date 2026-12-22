@@ -3,7 +3,7 @@ import * as L from '../../shared/logic.js';
 import { useApp } from '../app-context.js';
 import { ease } from '../motion.js';
 import { CatPic, Icon } from '../art/pictures.jsx';
-import { BigCoin, GhostCoin, Lapis, Pundi } from '../art/Pundi.jsx';
+import { BigCoin, GhostCoin, Lapis, Fendi } from '../art/Fendi.jsx';
 import { Logo } from '../art/Logo.jsx';
 import { AddButton, Days, Meter, Notice } from '../components/shared.jsx';
 import { DueRows, PaidBar } from '../components/Dues.jsx';
@@ -11,7 +11,7 @@ import { DueRows, PaidBar } from '../components/Dues.jsx';
 export function Home() {
   const { records, commitments, settings, thisMonth, cash, move, play, see } = useApp();
   const month = L.inMonth(records, thisMonth), t = L.totals(month), left = L.moneyLeft(records, settings);
-  const [mood, says] = L.pundiSays(records, settings, new Date(), commitments);
+  const [mood, says] = L.fendiSays(records, settings, new Date(), commitments);
   const again = L.regulars(records);
   const top = L.rank(month.filter(r => r.type === 'out'), r => r.category).slice(0, 4);
   return <>
@@ -21,7 +21,7 @@ export function Home() {
         <h1 className="brand"><Logo /></h1>
         <div className="left-now"><p>Money left</p><p className="sum" style={{ '--n': Math.max(cash(left).length, 9) }}><Count value={left} /></p></div>
         <p className="bubble">{says}</p>
-        <div className="stage"><button type="button" id="pundi" aria-label="Pundi the coin purse" onClick={() => play('poke')}><Pundi key={move.n} mood={mood} move={move.name} /></button><Lapis /><BigCoin className="c1" /><BigCoin className="c2" /></div>
+        <div className="stage"><button type="button" id="fendi" aria-label="Fendi the coin purse" onClick={() => play('poke')}><Fendi key={move.n} mood={mood} move={move.name} /></button><Lapis /><BigCoin className="c1" /><BigCoin className="c2" /></div>
       </div></header>
     <div className="wrap home">
       <Notice />
@@ -34,7 +34,7 @@ export function Home() {
         <aside>
           {settings.limit > 0 && <Limit out={t.out} limit={settings.limit} />}
           <HomeCommitments />
-          {!settings.limit && commitments.length > 0 && <a className="nudge" href="#me"><BigCoin /><span><b>Set a monthly limit</b>Pundi tells you when you get close.</span><Icon id="right" /></a>}
+          {!settings.limit && commitments.length > 0 && <a className="nudge" href="#me"><BigCoin /><span><b>Set a monthly limit</b>Fendi tells you when you get close.</span><Icon id="right" /></a>}
           {top.length > 0 && <section className="most"><h2>Most spent on</h2><div>{top.map(e => <span key={e.key}><CatPic id={e.key} /><b>{L.CATS.out[e.key]}</b><small>{cash(e.sum)}</small></span>)}</div></section>}
         </aside>
         <section className="latest"><header className="head"><h2>Latest</h2><a className="link" href="#records">See all</a></header><Days list={L.newestFirst(records).slice(0, 8)} /></section>
@@ -66,7 +66,7 @@ function Again({ list }) {
 /** The very first visit: what is there already, then the first record. */
 function Begin() {
   const { settings, saveSettings, attempt } = useApp(), [skip, setSkip] = useState(false), [text, setText] = useState(''), [wrong, setWrong] = useState('');
-  if (settings.start || skip) return <div className="first"><p>Write down what comes in and what goes out. Pundi adds it up.</p><AddButton text="Add my first record" /></div>;
+  if (settings.start || skip) return <div className="first"><p>Write down what comes in and what goes out. Fendi adds it up.</p><AddButton text="Add my first record" /></div>;
   function submit(e) {
     e.preventDefault();
     const start = L.parseAmount(text);

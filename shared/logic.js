@@ -207,10 +207,10 @@ export function cleanCommitment(x) {
   };
 }
 
-/** What Pundi feels and says on the home screen. */
-export function pundiSays(records, { currency: cur, limit, start }, now = new Date(), commitments = []) {
+/** What Fendi feels and says on the home screen. */
+export function fendiSays(records, { currency: cur, limit, start }, now = new Date(), commitments = []) {
   const next = plan(commitments, records, monthOf(stamp(now)), now).items.find(i => !i.paid && i.days <= 3);
-  if (!records.length && !next) return ['happy', start ? 'Thank you. Now feed me your first record.' : "Hi, I'm Pundi. I look after your money."];
+  if (!records.length && !next) return ['happy', start ? 'Thank you. Now feed me your first record.' : "Hi, I'm Fendi. I look after your money."];
   const today = dayOf(stamp(now));
   const month = totals(inMonth(records, monthOf(today)));
   if (limit && month.out > limit) return ['worried', `${money(month.out - limit, cur)} over your limit this month.`];

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GhostCoin, Lapis, Pundi } from '../art/Pundi.jsx';
+import { GhostCoin, Lapis, Fendi } from '../art/Fendi.jsx';
 import { Logo } from '../art/Logo.jsx';
 
 export function SignIn({ account }) {
@@ -15,7 +15,7 @@ export function SignIn({ account }) {
   }
   return <main className="door">
     <header className="hero"><GhostCoin className="b1" /><GhostCoin className="b2" />
-      <div className="wrap"><h1 className="brand"><Logo /></h1><div className="stage"><div id="pundi"><Pundi mood={wrong ? 'worried' : 'happy'} /></div><Lapis /></div></div></header>
+      <div className="wrap"><h1 className="brand"><Logo /></h1><div className="stage"><div id="fendi"><Fendi mood={wrong ? 'worried' : 'happy'} /></div><Lapis /></div></div></header>
     <form className="wrap stack" noValidate onSubmit={submit} onChange={() => setWrong('')}>
       <h2>{joining ? 'Create your account' : 'Sign in'}</h2>
       <label htmlFor="username">Username</label><input id="username" name="username" className="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" maxLength="30" />

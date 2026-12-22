@@ -3,7 +3,7 @@ import * as L from '../../shared/logic.js';
 import { useApp } from '../app-context.js';
 import { readTheme, saveTheme } from '../theme.js';
 import { Icon } from '../art/pictures.jsx';
-import { Pundi } from '../art/Pundi.jsx';
+import { Fendi } from '../art/Fendi.jsx';
 import { Notice, Radio } from '../components/shared.jsx';
 import { Dialog } from '../components/Sheet.jsx';
 
@@ -18,8 +18,8 @@ function saveFile(filename, data, type) {
 export function Me() {
   const { records } = useApp();
   return <>
-    <header className="top me-top"><div className="wrap"><h1>Me and Pundi</h1>
-      <p>{records.length ? `${count(records.length, 'record')} kept safe.` : 'No records yet.'}</p><Pundi mood="joy" /></div></header>
+    <header className="top me-top"><div className="wrap"><h1>Me and Fendi</h1>
+      <p>{records.length ? `${count(records.length, 'record')} kept safe.` : 'No records yet.'}</p><Fendi mood="joy" /></div></header>
     <div className="wrap me"><Notice />
       <section className="panel stacked">
         <Amount name="limit" title="Monthly limit" hint="The most you want to spend in a month. Leave it empty for no limit." saved="Limit saved." cleared="No limit now." />
@@ -82,7 +82,7 @@ function Files() {
       <label className="as-button" htmlFor="restore"><Icon id="load" />Restore a backup</label><input type="file" id="restore" accept=".json,application/json" onChange={async e => { const box = e.target; if (box.files[0]) await restore(box.files[0]); box.value = ''; }} />
       <button type="button" className="danger" disabled={empty} onClick={() => setAsking(true)}><Icon id="trash" />Erase everything</button>
     </div>
-    {asking && <Dialog id="ask" aria-labelledby="ask-title" onClose={() => setAsking(false)}><Pundi mood="worried" /><h2 id="ask-title">Erase everything?</h2>
+    {asking && <Dialog id="ask" aria-labelledby="ask-title" onClose={() => setAsking(false)}><Fendi mood="worried" /><h2 id="ask-title">Erase everything?</h2>
       <p>{count(records.length, 'record')} and {count(commitments.length, 'commitment')} will go. This cannot be undone. Save a backup first if you may want them later.</p>
       <div><button type="button" onClick={() => setAsking(false)}>Keep them</button><button type="button" className="danger" onClick={erase}>Erase</button></div></Dialog>}
   </section>;
