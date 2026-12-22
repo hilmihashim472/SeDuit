@@ -82,9 +82,6 @@ export const bigCoin = (cls = '') => `<svg class="${cls}" viewBox="-20 -20 40 42
 /** A pale coin for the background. */
 export const ghostCoin = cls => `<svg class="${cls}" viewBox="-17 -17 34 34" aria-hidden="true"><circle r="14.500" fill="none" stroke="#fff" stroke-width="4"/><circle r="10" fill="#fff" opacity=".55"/><g transform="rotate(-14)">${stamped('#fff')}</g></svg>`;
 
-/* The mark used in the header, the favicon and the home-screen icon. */
-export const mark = () => pundi('happy', { cls: 'mark' });
-
 /* ---------- Category pictures (32 x 32, flat, light from top left) ---------- */
 
 const PIC = {

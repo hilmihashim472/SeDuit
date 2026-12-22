@@ -1,6 +1,7 @@
 import * as L from './logic.js';
 import * as store from './store.js';
 import { pundi, lapis, bigCoin, ghostCoin, catPic, kindPic, icon } from './art.js';
+import { logo } from './logo.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -58,7 +59,7 @@ function home() {
   return `<header class="hero">
     ${ghostCoin('b1')}${ghostCoin('b2')}
     <div class="wrap">
-      <h1 class="brand">SeDuit</h1>
+      <h1 class="brand">${logo()}</h1>
       <div class="left-now"><p>Money left</p><p class="sum" style="--n:${Math.max(big.length, 9)}">${loading ? '&nbsp;' : esc(big)}</p></div>
       <p class="bubble">${esc(says)}</p>
       <div class="stage"><button type="button" id="pundi" data-act="poke" aria-label="Pundi the coin purse">${pundi(mood)}</button>${lapis()}${bigCoin('c1')}${bigCoin('c2')}</div>

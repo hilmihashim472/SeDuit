@@ -63,7 +63,8 @@ h2{font:400 18px/1.3 var(--display)}
 .hero,.top{position:relative;background:var(--hero);color:var(--hero-ink);padding-top:env(safe-area-inset-top,0px)}
 .hero{overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) 184px;grid-template-rows:auto auto 1fr;column-gap:8px;padding-top:14px}
-.brand{font:400 22px/1.4 var(--display);grid-column:1/-1}
+.brand{grid-column:1/-1}
+.logo{height:36px;width:auto}
 .left-now{grid-column:1/-1;margin-top:10px}
 .left-now p:first-child{font-weight:700}
 .sum{font:400 min(46px,calc((100vw - 36px)/var(--n)/.66))/1.15 var(--display);white-space:nowrap}
@@ -281,7 +282,7 @@ dialog::backdrop{background:#0e2f3380}
   #add{margin:0 auto 8px;order:-1}
   .hero .wrap{grid-template-columns:minmax(0,1fr) 250px 250px;grid-template-rows:auto 1fr;padding-top:26px}
   .left-now{grid-column:1;grid-row:2;align-self:center;margin:0 0 30px}
-  .brand{grid-column:1;grid-row:1;font-size:26px}
+  .brand{grid-column:1;grid-row:1}.logo{height:48px}
   .sum{font-size:min(54px,calc((100vw - 780px)/var(--n)/.7 + 10px))}
   .bubble{grid-column:2;grid-row:1/3;margin:64px 6px 0 0;justify-self:end;font-size:17px}
   .stage{grid-column:3;grid-row:1/3;height:283px;margin:0}
