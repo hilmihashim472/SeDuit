@@ -36,12 +36,12 @@ test('search matches name, kind, category and amount', () => {
   assert.equal(L.search(l, { kind: 'cash' })[0].party, 'Mak Cik stall');
 });
 test('axis top is at or above the value', () => { for (const v of [1, 99, 100, 101, 45000, 990001]) assert.ok(L.niceMax(v) >= v); });
-test('Pundi reacts to the limit and to today', () => {
+test('Fendi reacts to the limit and to today', () => {
   const s = { currency: 'RM', limit: 1000 };
-  assert.equal(L.pundiSays([], s, now)[0], 'happy');
-  assert.equal(L.pundiSays([rec()], s, now)[0], 'worried');
-  assert.equal(L.pundiSays([rec({ type: 'in', category: 'salary' })], s, now)[0], 'joy');
-  assert.equal(L.pundiSays([rec({ at: '2026-12-01T10:00' })], { ...s, limit: 0 }, now)[0], 'sleepy');
+  assert.equal(L.fendiSays([], s, now)[0], 'happy');
+  assert.equal(L.fendiSays([rec()], s, now)[0], 'worried');
+  assert.equal(L.fendiSays([rec({ type: 'in', category: 'salary' })], s, now)[0], 'joy');
+  assert.equal(L.fendiSays([rec({ at: '2026-12-01T10:00' })], { ...s, limit: 0 }, now)[0], 'sleepy');
 });
 test('backup records are checked', () => {
   assert.deepEqual(L.cleanRecord(rec()), rec());
@@ -82,10 +82,10 @@ test('paying writes one record and marks that month only', () => {
   assert.equal(L.plan([c], [pay], '2027-01', now).toPay, 50000);
   assert.equal(L.payment(c, '2026-11', now).at, '2026-11-05T12:00');
 });
-test('Pundi mentions what is due', () => {
+test('Fendi mentions what is due', () => {
   const s = { currency: 'RM', limit: 0 };
-  assert.match(L.pundiSays([], s, now, [com({ day: 23 })])[1], /due tomorrow/);
-  assert.equal(L.pundiSays([rec()], s, now, [com({ day: 2 })])[0], 'worried');
+  assert.match(L.fendiSays([], s, now, [com({ day: 23 })])[1], /due tomorrow/);
+  assert.equal(L.fendiSays([rec()], s, now, [com({ day: 2 })])[0], 'worried');
 });
 test('commitments from a backup are checked', () => {
   assert.deepEqual(L.cleanCommitment(com()), com());

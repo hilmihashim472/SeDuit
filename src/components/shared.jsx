@@ -2,7 +2,7 @@ import * as L from '../../shared/logic.js';
 import { swipe } from '../motion.js';
 import { useApp } from '../app-context.js';
 import { CatPic, Icon, KindPic } from '../art/pictures.jsx';
-import { Pundi } from '../art/Pundi.jsx';
+import { Fendi } from '../art/Fendi.jsx';
 
 function Row({ r }) {
   const { cash, openRecord } = useApp();
@@ -36,7 +36,7 @@ export const span = (records, thisMonth) => records.reduce((s, r) => { const m =
 export const monthSwipe = (month, onChange, last) => swipe(by => { if (by < 0 || !last || month < last) onChange(m => L.shiftMonth(m, by)); });
 
 export const Meter = ({ share, over, label }) => <div className={over ? 'meter over' : 'meter'} role="img" aria-label={`${Math.round(share * 100)}% ${label}`}><i style={{ width: Math.min(share, 1) * 100 + '%' }} /></div>;
-export const Nothing = ({ mood, text, children }) => <div className="nothing"><Pundi mood={mood} /><p>{text}</p>{children}</div>;
+export const Nothing = ({ mood, text, children }) => <div className="nothing"><Fendi mood={mood} /><p>{text}</p>{children}</div>;
 export function AddButton({ text }) {
   const { openRecord } = useApp();
   return <button type="button" className="big" onClick={() => openRecord()}><Icon id="plus" />{text}</button>;
