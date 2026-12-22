@@ -25,13 +25,12 @@ const FACES = {
     <ellipse cx="120" cy="165" rx="5" ry="6" fill="#1d1446"/>`
 };
 
-const flower = (x, y, s, petal, heart) => `<g transform="translate(${x} ${y}) scale(${s})">
-  ${[0, 72, 144, 216, 288].map(a => `<path d="M0-2C-9-7-8-19 0-17 8-19 9-7 0-2z" transform="rotate(${a})" fill="${petal}"/>`).join('')}
-  <circle r="4" fill="${heart}"/></g>`;
+// The S stamped on every SeDuit coin.
+const stamped = (color, w = 3.4) => `<path d="M4.6-4.2C2.5-7.4-5-6.800-4.600-2.800-4.200.6 4.800-.6 4.800 3.200 4.800 7-3 7.200-5 4" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
 
 const coin = (x, y, s = 1, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">
   <circle cy="2.500" r="16" fill="#d98a00"/><circle r="16" fill="#ffc933"/><circle r="11.500" fill="#ffdf7a"/>
-  ${flower(0, 0, .46, '#e39a0b', '#ffc933')}</g>`;
+  ${stamped('#d98a00')}</g>`;
 
 let uid = 0;
 export function pundi(mood = 'happy', { cls = '', label = '' } = {}) {
@@ -60,7 +59,7 @@ export function pundi(mood = 'happy', { cls = '', label = '' } = {}) {
       <g clip-path="url(#${id})">
         <path d="M10 188q110 44 220-22v70H10z" fill="#3a44cf"/>
         <path d="M34 160q0-30 20-48" fill="none" stroke="#8d99ff" stroke-width="8" stroke-linecap="round"/>
-        ${flower(182, 200, 1.25, '#fff', '#ffc933')}${flower(58, 206, .8, '#fff', '#ffc933')}
+        ${coin(182, 197, 1.05, 14)}${coin(57, 204, .68, -16)}
       </g>
       <path d="M84 84q-2 14-9 22M108 78q0 13-3 21M132 78q0 13 3 21M156 84q2 14 9 22" fill="none" stroke="#3a44cf" stroke-width="4" stroke-linecap="round"/>
       <path class="p-rim" d="M48 106C56 66 184 66 192 106" fill="none" stroke="#ffc933" stroke-width="9" stroke-linecap="round"/>
@@ -80,7 +79,8 @@ export const lapis = () => `<svg class="lapis" viewBox="0 0 260 76" aria-hidden=
 </svg>`;
 
 export const bigCoin = (cls = '') => `<svg class="${cls}" viewBox="-20 -20 40 42" aria-hidden="true">${coin(0, 0, 1.1, -14)}</svg>`;
-export const bloom = (cls = '', petal = '#fff', heart = '#ffc933') => `<svg class="${cls}" viewBox="-20 -20 40 40" aria-hidden="true">${flower(0, 0, 1, petal, heart)}</svg>`;
+/** A pale coin for the background. */
+export const ghostCoin = cls => `<svg class="${cls}" viewBox="-17 -17 34 34" aria-hidden="true"><circle r="14.500" fill="none" stroke="#fff" stroke-width="4"/><circle r="10" fill="#fff" opacity=".55"/><g transform="rotate(-14)">${stamped('#fff')}</g></svg>`;
 
 /* The mark used in the header, the favicon and the home-screen icon. */
 export const mark = () => pundi('happy', { cls: 'mark' });

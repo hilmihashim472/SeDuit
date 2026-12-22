@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import * as store from './store.js';
-import { pundi, lapis, bigCoin, bloom, catPic, kindPic, icon } from './art.js';
+import { pundi, lapis, bigCoin, ghostCoin, catPic, kindPic, icon } from './art.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -56,7 +56,7 @@ function home() {
   const latest = L.newestFirst(records).slice(0, 8), top = L.rank(month.filter(r => r.type === 'out'), r => r.category).slice(0, 4);
   const used = settings.limit ? t.out / settings.limit : 0;
   return `<header class="hero">
-    ${bloom('b1')}${bloom('b2')}
+    ${ghostCoin('b1')}${ghostCoin('b2')}
     <div class="wrap">
       <h1 class="brand">SeDuit</h1>
       <div class="left-now"><p>Money left</p><p class="sum" style="--n:${Math.max(big.length, 9)}">${loading ? '&nbsp;' : esc(big)}</p></div>
