@@ -8,6 +8,7 @@
 A money diary for your phone. Write down money in and money out, where it came from or went, what it was for, and whether it was cash, online, debit card or credit card. Pundi, a little coin purse, keeps you company.
 
 - **Home**: money left, this month in and out, your monthly limit, latest records
+- **Commitments**: rent, loans, bills. Set up once, listed every month with a due day, ticked off when paid (which adds the record for you)
 - **Records**: every record by month, with search and filters
 - **Report**: six months side by side, then what it was for, kind of money, and who
 - **Me**: monthly limit, currency, backup, spreadsheet export

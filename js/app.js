@@ -12,6 +12,7 @@ const thisMonth = () => L.monthOf(L.stamp());
 const ui = {
   tab: 'home',
   month: thisMonth(),
+  due: thisMonth(),                             // the month shown on the commitments screen
   side: 'out',                                  // report: which direction is broken down
   find: { q: '', type: 'all', kind: 'all' },
   draft: null                                   // an unsaved new record survives closing the sheet
@@ -52,7 +53,7 @@ const notice = () => trouble() ? `<p class="notice" role="alert">${trouble()}</p
 function home() {
   const { records, settings } = state, loading = state.status === 'loading';
   const now = thisMonth(), month = L.inMonth(records, now), t = L.totals(month), all = L.totals(records);
-  const [mood, says] = loading ? ['sleepy', 'Opening the purse.'] : L.pundiSays(records, settings);
+  const [mood, says] = loading ? ['sleepy', 'Opening the purse.'] : L.pundiSays(records, settings, new Date(), state.commitments);
   const big = L.money(all.left, settings.currency);
   const latest = L.newestFirst(records).slice(0, 8), top = L.rank(month.filter(r => r.type === 'out'), r => r.category).slice(0, 4);
   const used = settings.limit ? t.out / settings.limit : 0;
@@ -72,6 +73,7 @@ function home() {
     </section>
     ${records.length ? `
     <aside>
+      ${homeCommitments()}
       ${settings.limit ? `<section class="limit"><h2>Monthly limit</h2>
         <div class="meter ${used > 1 ? 'over' : ''}" role="img" aria-label="${Math.round(used * 100)}% of the limit used"><i style="width:${Math.min(used, 1) * 100}%"></i></div>
         <p>${used > 1 ? `<b>${cash(t.out - settings.limit)}</b> over ${cash(settings.limit)}` : `<b>${cash(settings.limit - t.out)}</b> left of ${cash(settings.limit)}`}</p></section>`
@@ -79,8 +81,105 @@ function home() {
       ${top.length ? `<section class="most"><h2>Most spent on</h2><div>${top.map(e => `<span>${catPic(e.key)}<b>${esc(L.CATS.out[e.key])}</b><small>${cash(e.sum)}</small></span>`).join('')}</div></section>` : ''}
     </aside>
     <section class="latest"><header><h2>Latest</h2><a href="#records">See all</a></header>${dayBlocks(latest)}</section>`
-    : loading || trouble() ? '' : `<div class="first"><p>Write down what comes in and what goes out. Pundi adds it up.</p>${addButton('Add my first record')}</div>`}
+    : loading || trouble() ? '' : `<div class="first"><p>Write down what comes in and what goes out. Pundi adds it up.</p>${addButton('Add my first record')}</div><div class="solo">${homeCommitments()}</div>`}
   </div>`;
+}
+
+/* ---------- Monthly commitments ---------- */
+
+const planFor = month => L.plan(state.commitments, state.records, month);
+const dueText = i => i.paid ? `paid ${L.dayShort(L.dayOf(i.paid.at))}` : i.days < 0 ? `was due ${L.dayShort(i.due)}`
+  : i.days === 0 ? 'due today' : i.days === 1 ? 'due tomorrow' : `due ${L.dayShort(i.due)}`;
+const dueRow = (i, month) => `<li class="due ${i.paid ? 'is-paid' : ''}">
+  <button type="button" class="due-main" data-act="edit-commit" data-id="${esc(i.c.id)}">${catPic(i.c.category)}
+    <span class="row-text"><b>${esc(i.c.name)}</b><small><strong>${cash(i.amount)}</strong> <span class="${!i.paid && i.days < 0 ? 'late' : ''}">${dueText(i)}</span></small>
+    ${i.c.end ? `<small><span>Payment ${i.nth} of ${L.turns(i.c)},</span> <span>ends ${esc(L.dayLong(i.c.end))}</span></small>` : ''}${i.c.note ? `<small>${esc(i.c.note)}</small>` : ''}</span></button>
+  <button type="button" class="pay" id="pay-${esc(i.c.id)}" data-act="pay" data-id="${esc(i.c.id)}" data-month="${month}" aria-pressed="${!!i.paid}" aria-label="${esc(i.c.name)}, ${i.paid ? 'paid. Tap to undo' : 'mark as paid'}">${i.paid ? icon('check') + 'Paid' : 'Mark paid'}</button></li>`;
+const paidBar = p => `<div class="meter" role="img" aria-label="${Math.round(p.done / p.all * 100)}% paid"><i style="width:${p.done / p.all * 100}%"></i></div>`;
+
+function homeCommitments() {
+  if (!state.commitments.length) return `<a class="nudge" href="#commitments"><span class="nudge-ico">${icon('calendar')}</span><span><b>Add monthly commitments</b>Rent, loans, phone bill: set once, due every month.</span>${icon('right')}</a>`;
+  const month = thisMonth(), p = planFor(month), open = p.items.filter(i => !i.paid);
+  const left = L.totals(state.records).left;
+  return `<section class="commit"><header><h2>Commitments</h2><a href="#commitments">See all</a></header>
+    ${!p.items.length ? `<p>Nothing due in ${esc(L.monthName(month))}.</p>` : `${paidBar(p)}
+    <p>${p.toPay ? `<b>${cash(p.toPay)}</b> still to pay. After that you have <b>${cash(left - p.toPay)}</b>.` : `All paid for ${esc(L.monthName(month))}.`}</p>
+    ${open.length ? `<ul class="rows">${open.slice(0, 3).map(i => dueRow(i, month)).join('')}</ul>` : ''}`}</section>`;
+}
+
+function commitments() {
+  const p = planFor(ui.due), any = state.commitments.length;
+  const waiting = state.commitments.filter(c => !L.turn(c, ui.due));
+  return `<header class="top"><div class="wrap"><div class="back"><a class="round" href="#home" aria-label="Back to Home">${icon('left')}</a><h1>Commitments</h1></div>
+      ${p.items.length ? `<dl class="three"><div><dt>Total</dt><dd>${cash(p.all)}</dd></div><div><dt>Paid</dt><dd>${cash(p.done)}</dd></div><div><dt>To pay</dt><dd>${cash(p.toPay)}</dd></div></dl>`
+      : '<p>What you must pay every month. Set it up once.</p>'}</div></header>
+  <div class="wrap commitments">${notice()}
+    ${any ? `<div class="months"><button type="button" class="round" id="d-prev" data-act="due" data-by="-1" aria-label="Previous month">${icon('left')}</button>
+      <strong aria-live="polite">${esc(L.monthName(ui.due))}</strong>
+      <button type="button" class="round" id="d-next" data-act="due" data-by="1" aria-label="Next month">${icon('right')}</button></div>` : ''}
+    ${p.items.length ? `${paidBar(p)}<ul class="rows">${p.items.map(i => dueRow(i, ui.due)).join('')}</ul>`
+    : state.status === 'loading' ? nothing('sleepy', 'Opening the purse.')
+    : nothing(any ? 'sleepy' : 'happy', any ? `Nothing due in ${L.monthName(ui.due)}.` : 'Rent, car loan, phone bill, Netflix. Tell me once and I will list them every month.')}
+    ${state.status === 'loading' ? '' : `<button type="button" class="big wide" data-act="add-commit">${icon('plus')}Add a commitment</button>`}
+    ${waiting.length ? `<section class="waiting"><h2>Not running in ${esc(L.monthName(ui.due))}</h2><ul class="rows">${waiting.map(c => `<li class="due"><button type="button" class="due-main" data-act="edit-commit" data-id="${esc(c.id)}">${catPic(c.category)}
+      <span class="row-text"><b>${esc(c.name)}</b><small><strong>${cash(c.amount)}</strong> ${c.start > ui.due ? `starts ${esc(L.monthName(c.start))}` : `ended ${esc(L.dayLong(c.end))}`}</small></span></button></li>`).join('')}</ul></section>` : ''}
+  </div>`;
+}
+
+function openCommitment(c) {
+  form = c ? { ...c, what: 'commitment', amount: L.plainAmount(c.amount), party: c.name, ends: c.end ? 'yes' : 'no' }
+    : { what: 'commitment', amount: '', party: '', category: '', kind: 'online', day: new Date().getDate(), start: ui.tab === 'commitments' && ui.due > thisMonth() ? ui.due : thisMonth(), ends: 'no', end: '', note: '' };
+  const from = [...new Set([form.start, ...Array.from({ length: 25 }, (_, i) => L.shiftMonth(thisMonth(), i - 12))])].sort();
+  sheet.innerHTML = `<form method="dialog" novalidate>
+    <div class="sheet-top"><header><button type="button" class="round" data-act="close" aria-label="Close">${icon('close')}</button>
+      <h2 id="sheet-title">${c ? 'Edit commitment' : 'New commitment'}</h2>
+      ${c ? `<button type="button" class="round" data-act="delete-commit" aria-label="Delete this commitment">${icon('trash')}</button>` : '<span class="round-gap"></span>'}</header>
+      <p class="amount-label">Every month</p>${amountBox()}</div>
+    <div class="sheet-body">
+      <div class="block"><label for="party">What is it?</label>
+        <input id="party" name="party" class="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Rent, car loan, phone bill" aria-describedby="party-help"><p id="party-help" class="help" role="alert"></p></div>
+      <div class="block pair-up"><div><label for="day">Due on day</label><select id="day" name="day" class="text">${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></div>
+        <div><label for="start">First month</label><select id="start" name="start" class="text">${from.map(m => `<option value="${m}">${esc(L.monthName(m))}</option>`).join('')}</select></div></div>
+      <fieldset class="block"><legend>Does it end?</legend>
+        <div class="switch"><label><input type="radio" id="ends-no" name="ends" value="no"><span>No end date</span></label>
+          <label><input type="radio" id="ends-yes" name="ends" value="yes"><span>Has an end date</span></label></div>
+        <div id="end-box"><div class="chips wrapped" role="group" aria-label="Quick lengths">${[[6, '6 months'], [12, '1 year'], [24, '2 years'], [60, '5 years']].map(([n, t]) => `<button type="button" class="chip" data-act="length" data-n="${n}"><span>${t}</span></button>`).join('')}</div>
+          <label for="end">End date</label><input type="date" id="end" name="end" class="text" aria-describedby="end-sum end-help"><p id="end-sum" aria-live="polite"></p><p id="end-help" class="help" role="alert"></p></div></fieldset>
+      <fieldset class="block"><legend>What kind of thing?</legend><div class="cats">${catChoices('out')}</div></fieldset>
+      ${kindChoices()}
+      <div class="block"><label for="note">More about it, if you like</label><input id="note" name="note" class="text" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Account number, who to pay"></div>
+    </div>
+    <footer><button type="submit" class="big">${icon('check')}<span>${c ? 'Save changes' : 'Add commitment'}</span></button></footer></form>`;
+  for (const n of ['amount', 'party', 'day', 'start', 'end', 'note']) sheet.querySelector('#' + n).value = form[n];
+  sheet.querySelector('#k-' + form.kind).checked = true;
+  sheet.querySelector('#ends-' + form.ends).checked = true;
+  sheet.className = 'plan';
+  endOfSheet();
+  showSheet(!!c);
+}
+/** Show the end date only when there is one, with what it adds up to. */
+function endOfSheet() {
+  const box = sheet.querySelector('#end'), c = { ...form, day: +form.day, end: form.ends === 'yes' ? form.end : '' };
+  sheet.querySelector('#end-box').hidden = form.ends !== 'yes';
+  box.min = L.dueDay(c, c.start);
+  const n = c.end ? L.turns(c) : 0, amount = L.parseAmount(form.amount);
+  sheet.querySelector('#end-sum').textContent = n ? `${count(n, 'payment')}, the last on ${L.dayLong(L.dueDay(c, L.lastMonth(c)))}.${amount ? ` ${L.money(amount * n, state.settings.currency)} in total.` : ''}` : '';
+}
+function setEnd(n) { form.end = sheet.querySelector('#end').value = L.endAfter({ ...form, day: +form.day }, n); sheet.querySelector('#end-help').textContent = ''; endOfSheet(); }
+
+async function saveCommitment() {
+  const amount = L.parseAmount(form.amount), end = form.ends === 'yes' ? form.end : '';
+  const wrong = (id, help, text) => { sheet.querySelector(help).textContent = text; const el = sheet.querySelector(id); el.setAttribute('aria-invalid', 'true'); el.focus(); };
+  if (!amount) return wrong('#amount', '#amount-help', String(form.amount).trim() ? 'Write the amount like 12.50.' : 'How much is it every month?');
+  if (!form.party.trim()) return wrong('#party', '#party-help', 'Give it a name.');
+  if (form.ends === 'yes' && !end) return wrong('#end', '#end-help', 'Choose the end date.');
+  if (end && !L.turns({ ...form, day: +form.day })) return wrong('#end', '#end-help', `The first payment is ${L.dayLong(L.dueDay({ day: +form.day }, form.start))}. Choose that day or later.`);
+  const old = form.id && state.commitments.find(c => c.id === form.id);
+  const c = L.cleanCommitment({ ...form, amount, name: form.party.replace(/\s+/g, ' '), day: +form.day, end, id: form.id || L.newId('c'), made: old?.made ?? Date.now() });
+  if (!c) return say('Check the details and try again.');
+  if (!await submitting(() => store.saveCommitment(c))) return;
+  form = null; sheet.close();
+  say(old ? 'Changes saved.' : `${c.name} added. It comes back every month.`, () => old ? store.saveCommitment(old) : store.removeCommitment(c.id));
 }
 
 /* ---------- Records ---------- */
@@ -156,7 +255,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
 function me() {
-  const s = state.settings, n = state.records.length;
+  const s = state.settings, n = state.records.length, any = n || state.commitments.length;
   return `<header class="top me-top"><div class="wrap"><h1>Me and Pundi</h1>
       <p>${n ? `${n} ${n === 1 ? 'record' : 'records'} kept safe.` : 'No records yet.'}</p>${pundi('joy')}</div></header>
   <div class="wrap me">${notice()}
@@ -169,10 +268,10 @@ function me() {
     <section class="panel"><h2>Your records</h2>
       <p>${state.where === 'cloud' ? 'Saved privately to your Claude account. Open SeDuit on another device and they are there.' : 'Saved in this browser, on this device only. Save a backup now and then, in case you change phones.'}</p>
       <div class="actions">
-        <button type="button" data-act="backup" ${n ? '' : 'disabled'}>${icon('save')}Save a backup</button>
+        <button type="button" data-act="backup" ${any ? '' : 'disabled'}>${icon('save')}Save a backup</button>
         <button type="button" data-act="csv" ${n ? '' : 'disabled'}>${icon('save')}Save as spreadsheet</button>
         <label class="as-button" for="restore">${icon('load')}Restore a backup</label><input type="file" id="restore" accept=".json,application/json">
-        <button type="button" class="danger" data-act="erase" ${n ? '' : 'disabled'}>${icon('trash')}Erase all records</button>
+        <button type="button" class="danger" data-act="erase" ${any ? '' : 'disabled'}>${icon('trash')}Erase everything</button>
       </div></section>
     ${store.hosted || installed() ? '' : `<section class="panel"><h2>Put SeDuit on your phone</h2>
       ${installer ? `<div class="actions"><button type="button" data-act="install">${icon('phone')}Install SeDuit</button></div>` : `
@@ -183,12 +282,12 @@ function me() {
 
 /* ---------- Drawing ---------- */
 
-const VIEWS = { home, records, report, me };
+const VIEWS = { home, records, report, me, commitments };
 function draw() {
   const focus = document.activeElement?.id;
   view.className = 'v-' + ui.tab;
   view.innerHTML = VIEWS[ui.tab]();
-  document.querySelectorAll('#nav a').forEach(a => a.dataset.tab === ui.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('#nav a').forEach(a => a.dataset.tab === (ui.tab === 'commitments' ? 'home' : ui.tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (focus && view.querySelector('#' + CSS.escape(focus))) $('#' + CSS.escape(focus)).focus({ preventScroll: true });
 }
 /** Saved data changed. Never wipe a box someone is typing in. */
@@ -229,6 +328,26 @@ function act(name) {
 
 /* ---------- The add and edit sheet ---------- */
 
+const amountBox = () => `<label class="amount"><span>${esc(state.settings.currency)}</span><input id="amount" name="amount" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0.00" aria-label="Amount" aria-describedby="amount-help" maxlength="14"></label>
+      <p id="amount-help" role="alert"></p>`;
+const kindChoices = () => `<fieldset class="block"><legend>Kind of money</legend><div class="kinds">
+        ${Object.entries(L.KINDS).map(([k, v]) => `<label><input type="radio" id="k-${k}" name="kind" value="${k}"><span>${kindPic(k)}${v}</span></label>`).join('')}</div></fieldset>`;
+const catChoices = type => Object.entries(L.CATS[type]).map(([k, v]) =>
+  `<label><input type="radio" id="c-${k}" name="category" value="${k}" ${form.category === k ? 'checked' : ''}><span>${catPic(k)}${v}</span></label>`).join('');
+function showSheet(edit) {
+  sheet.showModal();
+  sheet.querySelector('.sheet-body').scrollTop = 0;
+  sheet.querySelector(edit ? '[data-act=close]' : '#amount').focus();
+}
+/** Run a save with the button off. True when it worked and the same form is still open. */
+async function submitting(work) {
+  const mine = form, button = sheet.querySelector('[type=submit]');
+  button.disabled = true;
+  const ok = await attempt(work);
+  button.disabled = false;
+  return ok && form === mine;
+}
+
 let form = null; // { id?, type, amount, category, kind, party, note, at, timed }
 const blank = () => ({ type: 'out', amount: '', category: '', kind: L.newestFirst(state.records)[0]?.kind || 'cash', party: '', note: '', at: L.stamp(), timed: false });
 const typed = f => f && (f.amount || f.party || f.note || f.category);
@@ -244,13 +363,11 @@ function openSheet(rec) {
       <div class="switch" role="group" aria-label="In or out">
         <label><input type="radio" id="t-out" name="type" value="out"><span>${icon('out')}Money out</span></label>
         <label><input type="radio" id="t-in" name="type" value="in"><span>${icon('in')}Money in</span></label></div>
-      <label class="amount"><span>${esc(state.settings.currency)}</span><input id="amount" name="amount" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0.00" aria-label="Amount" aria-describedby="amount-help" maxlength="14"></label>
-      <p id="amount-help" role="alert"></p></div>
+      ${amountBox()}</div>
     <div class="sheet-body">
       <div class="block"><label for="party" id="party-label"></label>
         <input id="party" name="party" class="text" maxlength="60" autocomplete="off" enterkeyhint="done"><div class="chips" id="recents"></div></div>
-      <fieldset class="block"><legend>Kind of money</legend><div class="kinds">
-        ${Object.entries(L.KINDS).map(([k, v]) => `<label><input type="radio" id="k-${k}" name="kind" value="${k}"><span>${kindPic(k)}${v}</span></label>`).join('')}</div></fieldset>
+      ${kindChoices()}
       <fieldset class="block"><legend id="cat-label"></legend><div class="cats" id="cats"></div></fieldset>
       <div class="block two"><div><label for="at">When</label><input type="datetime-local" id="at" name="at" class="text"></div>
         <div><label for="note">Note, if you like</label><input id="note" name="note" class="text" maxlength="200" autocomplete="off" enterkeyhint="done"></div></div>
@@ -260,9 +377,7 @@ function openSheet(rec) {
   sheet.querySelector('#t-' + form.type).checked = true;
   sheet.querySelector('#k-' + form.kind).checked = true;
   sideOfSheet();
-  sheet.showModal();
-  sheet.querySelector('.sheet-body').scrollTop = 0;
-  sheet.querySelector(edit ? '[data-act=close]' : '#amount').focus();
+  showSheet(edit);
 }
 /** The parts of the sheet that depend on money in or money out. */
 function sideOfSheet() {
@@ -273,12 +388,11 @@ function sideOfSheet() {
   put('#cat-label', out ? 'What was it for?' : 'What was it?');
   put('#save-label', form.id ? 'Save changes' : out ? 'Save money out' : 'Save money in');
   if (!Object.hasOwn(L.CATS[form.type], form.category)) form.category = '';
-  sheet.querySelector('#cats').innerHTML = Object.entries(L.CATS[form.type]).map(([k, v]) =>
-    `<label><input type="radio" id="c-${k}" name="category" value="${k}" ${form.category === k ? 'checked' : ''}><span>${catPic(k)}${v}</span></label>`).join('');
+  sheet.querySelector('#cats').innerHTML = catChoices(form.type);
   sheet.querySelector('#recents').innerHTML = L.recentParties(state.records, form.type).map(r =>
     `<button type="button" class="chip" data-act="recent" data-id="${esc(r.id)}"><span>${esc(r.party)}</span></button>`).join('');
 }
-function closeSheet() { ui.draft = form && !form.id && typed(form) ? form : null; form = null; sheet.close(); }
+function closeSheet() { if (!form?.what) ui.draft = form && !form.id && typed(form) ? form : null; form = null; sheet.close(); }
 
 async function saveSheet() {
   const amount = L.parseAmount(form.amount), help = sheet.querySelector('#amount-help');
@@ -293,11 +407,7 @@ async function saveSheet() {
     at: form.timed && form.at ? form.at : L.stamp(), made: old?.made ?? Date.now()
   });
   if (!rec) return say('Check the date and try again.');
-  const mine = form, button = sheet.querySelector('[type=submit]');
-  button.disabled = true;
-  const ok = await attempt(() => store.save(rec));
-  button.disabled = false;
-  if (!ok || form !== mine) return;
+  if (!await submitting(() => store.save(rec))) return;
   form = ui.draft = null;
   sheet.close();
   if (old) return say('Changes saved.', () => store.save(old));
@@ -313,9 +423,12 @@ sheet.addEventListener('input', e => {
   form[name] = value;
   if (name === 'at') form.timed = true;
   if (name === 'type') sideOfSheet();
-  if (name === 'amount') { sheet.querySelector('#amount-help').textContent = ''; e.target.removeAttribute('aria-invalid'); }
+  if (name === 'ends' && value === 'yes' && !form.end) setEnd(12);
+  if (form.what) endOfSheet();
+  const help = sheet.querySelector(`#${name}-help`);
+  if (help) { help.textContent = ''; e.target.removeAttribute('aria-invalid'); }
 });
-sheet.addEventListener('submit', e => { e.preventDefault(); if (form) saveSheet(); });
+sheet.addEventListener('submit', e => { e.preventDefault(); if (form) (form.what ? saveCommitment : saveSheet)(); });
 sheet.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || /radio/.test(e.target.type)) return;
   e.preventDefault(); // Enter on a phone keypad moves on. It never saves by accident.
@@ -326,6 +439,8 @@ sheet.addEventListener('close', () => { if (form) closeSheet(); });
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 
 /* ---------- Files ---------- */
+
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 async function saveFile(filename, data, type) {
   if (store.hosted) {
@@ -339,22 +454,23 @@ async function saveFile(filename, data, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
 }
 async function restore(file) {
-  let list;
-  try { list = JSON.parse(await file.text()).records; } catch { /* handled below */ }
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { /* handled below */ }
+  const list = data?.records, plans = Array.isArray(data?.commitments) ? data.commitments : [];
   if (!Array.isArray(list)) return say('That file is not a SeDuit backup.');
-  const good = list.map(L.cleanRecord).filter(Boolean), bad = list.length - good.length;
-  if (!good.length) return say('There are no records in that file.');
-  if (await attempt(() => store.addMany(good))) say(`${good.length} records restored.${bad ? ` ${bad} could not be read.` : ''}`);
+  const good = list.map(L.cleanRecord).filter(Boolean), goodPlans = plans.map(L.cleanCommitment).filter(Boolean);
+  const bad = list.length + plans.length - good.length - goodPlans.length;
+  if (!good.length && !goodPlans.length) return say('There is nothing to restore in that file.');
+  if (await attempt(() => store.addMany(good, goodPlans))) say(`${count(good.length, 'record')}${goodPlans.length ? ` and ${count(goodPlans.length, 'commitment')}` : ''} restored.${bad ? ` ${bad} could not be read.` : ''}`);
 }
 function confirmErase() {
-  const n = state.records.length;
-  ask.innerHTML = `<form method="dialog">${pundi('worried')}<h2 id="ask-title">Erase ${n === 1 ? 'your record' : `all ${n} records`}?</h2>
-    <p>This cannot be undone. Save a backup first if you may want them later.</p>
+  ask.innerHTML = `<form method="dialog">${pundi('worried')}<h2 id="ask-title">Erase everything?</h2>
+    <p>${count(state.records.length, 'record')} and ${count(state.commitments.length, 'commitment')} will go. This cannot be undone. Save a backup first if you may want them later.</p>
     <div><button value="no" autofocus>Keep them</button><button value="yes" class="danger">Erase</button></div></form>`;
   ask.returnValue = 'no';
   ask.showModal();
 }
-ask.addEventListener('close', async () => { if (ask.returnValue === 'yes' && await attempt(store.eraseAll)) say('All records erased.'); });
+ask.addEventListener('close', async () => { if (ask.returnValue === 'yes' && await attempt(store.eraseAll)) say('Everything erased.'); });
 
 /* ---------- Events ---------- */
 
@@ -378,7 +494,28 @@ const ACTS = {
   month: el => { ui.month = L.shiftMonth(ui.month, +el.dataset.by); draw(); },
   pick: el => { ui.month = el.dataset.month; draw(); },
   see: el => { ui.find = { q: '', type: el.dataset.type, kind: 'all' }; ui.month = thisMonth(); location.hash = 'records'; },
-  backup: () => saveFile(`seduit-backup-${L.dayOf(L.stamp())}.json`, JSON.stringify({ app: 'SeDuit', records: state.records, settings: state.settings }, null, 1), 'application/json'),
+  'add-commit': () => openCommitment(),
+  'edit-commit': el => { const c = state.commitments.find(x => x.id === el.dataset.id); if (c) openCommitment(c); },
+  async 'delete-commit'() {
+    const old = state.commitments.find(c => c.id === form.id);
+    form = null; sheet.close();
+    if (old && await attempt(() => store.removeCommitment(old.id))) say(`${old.name} deleted. Past payments stay in Records.`, () => store.saveCommitment(old));
+  },
+  async pay(el) {
+    const c = state.commitments.find(x => x.id === el.dataset.id), month = el.dataset.month;
+    if (!c) return;
+    const paid = state.records.find(r => r.id === L.payId(c, month));
+    el.disabled = true;
+    if (paid) { if (await attempt(() => store.remove(paid.id))) return say(`${c.name} is back to unpaid.`, () => store.save(paid)); }
+    else {
+      const rec = L.payment(c, month);
+      if (await attempt(() => store.save(rec))) { act('give'); return say(`${c.name} paid and added to Records.`, () => store.remove(rec.id)); }
+    }
+    el.disabled = false;
+  },
+  length: el => setEnd(+el.dataset.n),
+  due: el => { ui.due = L.shiftMonth(ui.due, +el.dataset.by); draw(); },
+  backup: () => saveFile(`seduit-backup-${L.dayOf(L.stamp())}.json`, JSON.stringify({ app: 'SeDuit', records: state.records, commitments: state.commitments, settings: state.settings }, null, 1), 'application/json'),
   csv: () => saveFile(`seduit-${L.dayOf(L.stamp())}.csv`, L.toCSV(state.records), 'text/csv'),
   erase: confirmErase,
   async install() { const p = installer; installer = null; await p?.prompt(); draw(); }
@@ -412,6 +549,7 @@ document.addEventListener('visibilitychange', () => {
   const d = L.dayOf(L.stamp());
   if (document.hidden || d === lastDay) return;
   if (ui.month === L.monthOf(lastDay)) ui.month = L.monthOf(d);
+  if (ui.due === L.monthOf(lastDay)) ui.due = L.monthOf(d);
   lastDay = d; refresh();
 });
 go();
@@ -420,7 +558,7 @@ store.start(refresh);
 if (store.hosted) {
   addEventListener('claude:export', e => { if (ui.tab === 'records') e.detail.setRows('#list', foundRecords().map(r => ({ When: r.at.replace('T', ' '), 'In or out': r.type, Amount: L.money(r.amount, state.settings.currency), 'From or to': L.title(r), Category: L.catName(r), Kind: L.KINDS[r.kind], Note: r.note }))); });
   const hot = window.claude.hot;
-  hot?.snapshot?.(() => ({ draft: form && !form.id ? form : ui.draft, open: !!form && !form.id }));
+  hot?.snapshot?.(() => ({ draft: form && !form.id && !form.what ? form : ui.draft, open: !!form && !form.id && !form.what }));
   hot?.ready?.(d => { if (d?.draft) { ui.draft = d.draft; if (d.open) openSheet(); } });
 } else if ('serviceWorker' in navigator && isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

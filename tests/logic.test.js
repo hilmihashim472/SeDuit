@@ -55,3 +55,40 @@ test('CSV quotes text and blocks formulas', () => {
   const csv = L.toCSV([rec({ party: '=SUM(A1)', note: 'a "b", c' })]);
   assert.ok(csv.includes("'=SUM(A1)") && csv.includes('"a ""b"", c"'));
 });
+
+const com = (o = {}) => ({ id: 'cabcdefgh', name: 'Car loan', amount: 50000, day: 31, start: '2026-11', end: '2027-01-31', category: 'transport', kind: 'online', note: '', made: 1, ...o });
+test('commitments run from the first month to the end date', () => {
+  assert.deepEqual(['2026-10', '2026-11', '2027-01', '2027-02'].map(m => L.turn(com(), m)), [0, 1, 3, 0]);
+  assert.equal(L.turn(com({ end: '' }), '2040-01'), 159);
+});
+test('end date counts payments', () => {
+  assert.equal(L.turns(com()), 3);
+  assert.equal(L.turns(com({ end: '2027-01-30' })), 2); // ends before the last due day
+  assert.equal(L.turns(com({ end: '' })), 0);
+  assert.equal(L.endAfter(com(), 4), '2027-02-28');
+  for (const n of [1, 6, 12, 60]) assert.equal(L.turns(com({ end: L.endAfter(com(), n) })), n);
+});
+test('due day fits short months', () => {
+  assert.equal(L.dueDay(com(), '2027-02'), '2027-02-28');
+  assert.equal(L.dueDay(com(), '2028-02'), '2028-02-29');
+});
+test('paying writes one record and marks that month only', () => {
+  const c = com({ day: 5, end: '' }), pay = L.payment(c, '2026-12', now);
+  assert.deepEqual(L.cleanRecord(pay), pay);
+  assert.equal(L.payment(c, '2026-12', now).id, pay.id);
+  const p = L.plan([c, com({ id: 'czzzzzzzz', name: 'Rent', day: 25 })], [{ ...pay, amount: 51000 }], '2026-12', now);
+  assert.deepEqual([p.all, p.done, p.toPay], [101000, 51000, 50000]);
+  assert.deepEqual(p.items.map(i => [i.c.name, !!i.paid, i.days]), [['Rent', false, 3], ['Car loan', true, -17]]);
+  assert.equal(L.plan([c], [pay], '2027-01', now).toPay, 50000);
+  assert.equal(L.payment(c, '2026-11', now).at, '2026-11-05T12:00');
+});
+test('Pundi mentions what is due', () => {
+  const s = { currency: 'RM', limit: 0 };
+  assert.match(L.pundiSays([], s, now, [com({ day: 23 })])[1], /due tomorrow/);
+  assert.equal(L.pundiSays([rec()], s, now, [com({ day: 2 })])[0], 'worried');
+});
+test('commitments from a backup are checked', () => {
+  assert.deepEqual(L.cleanCommitment(com()), com());
+  for (const bad of [{ name: ' ' }, { day: 0 }, { day: 32 }, { amount: 1.5 }, { start: '2026-13' }, { end: '2026-11-30x' }, { end: '2027-02-31' }, { end: '2026-11-01' }]) assert.equal(L.cleanCommitment(com(bad)), null);
+  assert.match(L.newId('c'), /^c[\w-]{6,24}$/);
+});

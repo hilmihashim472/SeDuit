@@ -114,12 +114,76 @@ export function niceMax(v) {
   return [1, 2, 4, 5, 10].map(k => k * p).find(k => k >= v);
 }
 
+/* ---------- Monthly commitments ---------- */
+// A commitment is set up once and is due every month. Paying it writes an ordinary record whose id
+// names the commitment and month, so "paid" is never stored twice and two phones cannot pay it twice.
+
+export const payId = (c, month) => `rpay-${c.id}-${month}`;
+const monthIndex = key => { const [y, m] = key.split('-').map(Number); return y * 12 + m; };
+/** 1 for the first month, 2 for the next. 0 when the commitment is not running that month. */
+export function turn(c, month) {
+  const n = monthIndex(month) - monthIndex(c.start) + 1;
+  return n >= 1 && (!c.end || dueDay(c, month) <= c.end) ? n : 0;
+}
+/** The last month with a payment, for a commitment that has an end date. */
+export const lastMonth = c => dueDay(c, monthOf(c.end)) <= c.end ? monthOf(c.end) : shiftMonth(c.end, -1);
+/** How many payments there are from start to end. 0 when it has no end date. */
+export const turns = c => c.end ? Math.max(monthIndex(lastMonth(c)) - monthIndex(c.start) + 1, 0) : 0;
+/** The end date that gives this many payments. */
+export const endAfter = (c, n) => dueDay(c, shiftMonth(c.start, n - 1));
+const realDay = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && dayOf(stamp(toDate(v))) === v;
+/** The due day, moved back to the last day in a shorter month. */
+export function dueDay(c, month) {
+  const [y, m] = month.split('-').map(Number);
+  return `${month}-${two(Math.min(c.day, new Date(y, m, 0).getDate()))}`;
+}
+export const dayLong = day => toDate(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export const dayShort = day => toDate(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+/** Everything due in a month: unpaid first, by due day, with the totals. */
+export function plan(commitments, records, month, now = new Date()) {
+  const byId = new Map(records.map(r => [r.id, r])), today = toDate(stamp(now));
+  const items = commitments.flatMap(c => {
+    const nth = turn(c, month);
+    if (!nth) return [];
+    const paid = byId.get(payId(c, month)) || null, due = dueDay(c, month);
+    return [{ c, nth, paid, due, amount: paid ? paid.amount : c.amount, days: Math.round((toDate(due) - today) / 864e5) }];
+  }).sort((a, b) => !!a.paid - !!b.paid || a.due.localeCompare(b.due) || a.c.made - b.c.made);
+  const sum = list => list.reduce((n, i) => n + i.amount, 0);
+  const all = sum(items), done = sum(items.filter(i => i.paid));
+  return { items, all, done, toPay: all - done };
+}
+
+export function payment(c, month, now = new Date()) {
+  const past = month < monthOf(stamp(now)); // catching up on an old month: use the day it was due
+  return { id: payId(c, month), type: 'out', amount: c.amount, category: c.category, kind: c.kind, party: c.name, note: c.note, at: past ? dueDay(c, month) + 'T12:00' : stamp(now), made: now.getTime() };
+}
+
+export function cleanCommitment(x) {
+  if (!x || typeof x !== 'object') return null;
+  const text = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  const name = text(x.name, 60);
+  if (!name || !whole(x.amount, 1, MAX) || !whole(x.day, 1, 31) || typeof x.start !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(x.start)) return null;
+  if (x.end && !(realDay(x.end) && turns(x) > 0)) return null; // must end after the first payment
+  return {
+    id: typeof x.id === 'string' && /^c[\w-]{6,24}$/.test(x.id) ? x.id : newId('c'),
+    name, amount: x.amount, day: x.day, start: x.start, end: x.end || '',
+    category: Object.hasOwn(CATS.out, x.category) ? x.category : 'bills',
+    kind: Object.hasOwn(KINDS, x.kind) ? x.kind : 'online',
+    note: text(x.note, 200), made: Number.isFinite(x.made) ? x.made : Date.now()
+  };
+}
+
 /** What Pundi feels and says on the home screen. */
-export function pundiSays(records, { currency: cur, limit }, now = new Date()) {
-  if (!records.length) return ['happy', "Hi, I'm Pundi. Feed me your first record."];
+export function pundiSays(records, { currency: cur, limit }, now = new Date(), commitments = []) {
+  const next = plan(commitments, records, monthOf(stamp(now)), now).items.find(i => !i.paid && i.days <= 3);
+  if (!records.length && !next) return ['happy', "Hi, I'm Pundi. Feed me your first record."];
   const today = dayOf(stamp(now));
   const month = totals(inMonth(records, monthOf(today)));
   if (limit && month.out > limit) return ['worried', `${money(month.out - limit, cur)} over your limit this month.`];
+  if (next) return next.days < 0 ? ['worried', `${next.c.name} was due ${dayShort(next.due)}.`]
+    : ['happy', `${next.c.name} is due ${next.days === 0 ? 'today' : next.days === 1 ? 'tomorrow' : 'on ' + dayShort(next.due)}.`];
   if (limit && month.out > limit * .85) return ['worried', `Only ${money(limit - month.out, cur)} left before your limit.`];
   const t = totals(records.filter(r => dayOf(r.at) === today));
   if (t.in && t.in >= t.out) return ['joy', `${money(t.in, cur)} came in today.`];
@@ -142,7 +206,7 @@ export function cleanRecord(x) {
     made: Number.isFinite(x.made) ? x.made : Date.now()
   };
 }
-export const newId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+export const newId = (kind = 'r') => kind + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
 export function toCSV(list) {
   // A leading = + - @ would run as a formula in a spreadsheet, so quote it as text.
