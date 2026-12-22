@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as L from '../js/logic.js';
+import * as L from '../shared/logic.js';
 
 const rec = (o = {}) => ({ id: 'rabcdefgh', type: 'out', amount: 1250, category: 'food', kind: 'cash', party: 'Mak Cik stall', note: '', at: '2026-12-22T13:05', made: 1, ...o });
 const now = new Date(2026, 11, 22, 18, 0);

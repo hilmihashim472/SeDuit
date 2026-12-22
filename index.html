@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SeDuit</title>
-<meta name="claude:search" content="SeDuit is a personal money diary for phones. A person writes down money in and money out: the amount, who it came from or went to, what it was for, and whether it was cash, online, debit card or credit card. Fixed monthly commitments such as rent or a loan are set up once and ticked off when paid. It shows money left, a searchable list and a monthly report. Mint green, blue and orange, with a drawn coin purse character called Pundi. Also called an expense tracker or budget app.">
 <meta name="description" content="Write down money in and money out, where it came from and where it went.">
 <meta name="theme-color" content="#5fd6b8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f5f52" media="(prefers-color-scheme: dark)">
@@ -12,28 +11,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SeDuit">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="logo/seduit-icon.svg">
-<link rel="alternate icon" type="image/png" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="preload" href="fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="alternate icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="preload" href="/src/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
-<main id="view" tabindex="-1"></main>
-
-<nav id="nav" aria-label="Main">
-  <a href="#home" data-tab="home">Home</a>
-  <a href="#records" data-tab="records">Records</a>
-  <button type="button" id="add" data-act="add" aria-label="Add a record"></button>
-  <a href="#report" data-tab="report">Report</a>
-  <a href="#me" data-tab="me">Me</a>
-</nav>
-
-<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
-<dialog id="ask" aria-labelledby="ask-title"></dialog>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="root"></div>
 <noscript>SeDuit needs JavaScript to run.</noscript>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

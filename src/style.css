@@ -1,4 +1,4 @@
-@font-face{font-family:"Plus Jakarta Sans";font-weight:200 800;src:url(../fonts/plus-jakarta-sans-latin.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:200 800;src:url(./fonts/plus-jakarta-sans-latin.woff2) format("woff2");font-display:swap}
 
 :root{
   color-scheme:light;
@@ -226,6 +226,28 @@ aside{display:grid;gap:28px;align-content:start}
 .danger{color:var(--out-text)}
 .as-button:has(+input:focus-visible){outline:3px solid var(--in)}
 
+.me abbr{text-decoration:none}
+
+/* ---------- Signing in, and before the data arrives ---------- */
+.splash{display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;font-weight:600;background:var(--hero);color:var(--hero-ink)}
+.splash .pundi{width:148px}
+.stack{display:grid}
+.stack label{font-size:14px;font-weight:700;line-height:1.4;margin:16px 0 8px}
+.panel .stack .text{background:var(--sunk)}
+.stack-end{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:14px}
+.quiet{background:var(--sunk);color:var(--ink)}
+.me .panel .help{color:var(--out-text)}
+.stack+.actions{margin-top:8px}
+.door{padding-bottom:40px}
+.door .hero .wrap{min-height:236px;grid-template-rows:auto 1fr}
+.door .stage{grid-column:2;grid-row:2;align-self:end}
+.door .stack{max-width:440px;padding-top:26px}
+.door h2{font-size:24px;font-weight:800;letter-spacing:-.025em;line-height:1.25}
+.label-row{display:flex;justify-content:space-between;align-items:baseline}
+.hint,.swap{font-size:14px;color:var(--soft);margin-top:8px}
+.door .big{width:100%;margin-top:20px}
+.swap{text-align:center;margin-top:18px}.swap .link{padding-left:4px}
+
 /* ---------- Add and edit sheet ---------- */
 dialog{border:0;padding:0;color:var(--ink);background:var(--bg)}
 dialog::backdrop{background:#0e2f3380}
@@ -318,7 +340,8 @@ select.text{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3
 /* ---------- Tablet and desktop: the bar moves to the side ---------- */
 @media (min-width:860px){
   :root{--gut:36px}
-  body{padding-left:96px}
+  body:has(#nav){padding-left:96px}
+  .door .stage{grid-column:3}
   main{padding-bottom:60px}
   #nav{inset:0 auto 0 0;width:96px;height:auto;padding:24px 8px;grid-template-columns:1fr;grid-auto-rows:auto;align-content:start;gap:10px;border-top:0;border-right:1px solid var(--line)}
   #add{margin:0 auto 12px;order:-1}

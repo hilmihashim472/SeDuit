@@ -1,4 +1,4 @@
-// Pure functions: no DOM, no storage. Amounts are whole sen (cents), so sums never drift.
+// Pure functions, used by both the screens and the server. No DOM, no database. Amounts are whole sen (cents), so sums never drift.
 
 export const CATS = {
   out: { food: 'Food', grocery: 'Groceries', transport: 'Transport', shopping: 'Shopping', bills: 'Bills', home: 'Home', health: 'Health', fun: 'Fun', study: 'Study', family: 'Family', savings: 'Savings', other: 'Other' },
@@ -159,9 +159,11 @@ export function payment(c, month, now = new Date()) {
   return { id: payId(c, month), type: 'out', amount: c.amount, category: c.category, kind: c.kind, party: c.name, note: c.note, at: past ? dueDay(c, month) + 'T12:00' : stamp(now), made: now.getTime() };
 }
 
+const text = (v, n) => typeof v === 'string' ? v.replace(/\0/g, '').trim().slice(0, n) : ''; // Postgres cannot store \0
+const made = v => Number.isSafeInteger(v) && v >= 0 ? v : Date.now();
+
 export function cleanCommitment(x) {
   if (!x || typeof x !== 'object') return null;
-  const text = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
   const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   const name = text(x.name, 60);
   if (!name || !whole(x.amount, 1, MAX) || !whole(x.day, 1, 31) || typeof x.start !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(x.start)) return null;
@@ -171,7 +173,7 @@ export function cleanCommitment(x) {
     name, amount: x.amount, day: x.day, start: x.start, end: x.end || '',
     category: Object.hasOwn(CATS.out, x.category) ? x.category : 'bills',
     kind: Object.hasOwn(KINDS, x.kind) ? x.kind : 'online',
-    note: text(x.note, 200), made: Number.isFinite(x.made) ? x.made : Date.now()
+    note: text(x.note, 200), made: made(x.made)
   };
 }
 
@@ -191,21 +193,24 @@ export function pundiSays(records, { currency: cur, limit }, now = new Date(), c
   return ['sleepy', 'Nothing written down today.'];
 }
 
-/** Accept only well-formed records from a backup file. Returns null for anything else. */
+/** Accept only well-formed records, from a form, a backup file or the network. Returns null for anything else. */
 export function cleanRecord(x) {
   if (!x || typeof x !== 'object' || !Object.hasOwn(CATS, x.type)) return null;
   if (!Number.isSafeInteger(x.amount) || x.amount <= 0 || x.amount > MAX) return null;
   if (typeof x.at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.at) || stamp(new Date(x.at)) !== x.at) return null;
-  const text = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
   return {
     id: typeof x.id === 'string' && /^r[\w-]{6,40}$/.test(x.id) ? x.id : newId(),
     type: x.type, amount: x.amount,
     category: Object.hasOwn(CATS[x.type], x.category) ? x.category : 'other',
     kind: Object.hasOwn(KINDS, x.kind) ? x.kind : 'cash',
     party: text(x.party, 60), note: text(x.note, 200), at: x.at,
-    made: Number.isFinite(x.made) ? x.made : Date.now()
+    made: made(x.made)
   };
 }
+export const cleanSettings = s => ({
+  currency: Object.hasOwn(CURRENCIES, s?.currency) ? s.currency : DEFAULTS.currency,
+  limit: Number.isSafeInteger(s?.limit) && s.limit > 0 && s.limit <= MAX ? s.limit : 0
+});
 export const newId = (kind = 'r') => kind + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
 export function toCSV(list) {
