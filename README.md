@@ -27,7 +27,7 @@ React and Vite in the browser, Node and Express on the server, Postgres for the 
 | Ports Exposes | `3000` |
 | Domains | your address, starting with `https://` |
 
-Using the `Docker Compose` build pack instead? That works too, with two differences: under **Advanced**, turn on **Connect To Predefined Network** so the app can reach the database, and end the domain with the port, like `https://money.example.com:3000`. Visitors still use the address without it.
+Using the `Docker Compose` build pack instead? That works too. End the domain with the port, like `https://money.example.com:3000`. Visitors still use the address without it.
 
 **3. Add the environment variables.** To move to another database later, change `DATABASE_URL` here and deploy again. No file needs editing.
 
@@ -47,7 +47,7 @@ Use `https`. Without it the password travels in the open, and the app cannot be 
 | What you see | What to do |
 | --- | --- |
 | `DATABASE_URL is not set`, or `required variable DATABASE_URL is missing a value` | Add it in step 3, then deploy again |
-| `Waiting for the database (ENOTFOUND)` with Docker Compose | Turn on **Connect To Predefined Network** under Advanced, then deploy again |
+| `Waiting for the database` with `ENOTFOUND` or `EAI_AGAIN` | The app cannot find the database. Check it is running, that `DATABASE_URL` is its internal URL, and that both use the same server and destination. `docker-compose.yml` expects the destination network to be called `coolify`, which is the usual name |
 | `Waiting for the database` over and over | Check the database is running, and that the app and database are on the same server and network |
 | Bad Gateway | Check Ports Exposes is `3000` |
 | Forgot your password | Open the app's **Terminal** in Coolify and run `npm run reset-password -- yourname` |
