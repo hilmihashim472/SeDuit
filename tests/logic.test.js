@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as L from '../js/logic.js';
+import * as L from '../shared/logic.js';
 
 const rec = (o = {}) => ({ id: 'rabcdefgh', type: 'out', amount: 1250, category: 'food', kind: 'cash', party: 'Mak Cik stall', note: '', at: '2026-12-22T13:05', made: 1, ...o });
 const now = new Date(2026, 11, 22, 18, 0);
@@ -54,4 +54,70 @@ test('backup records are checked', () => {
 test('CSV quotes text and blocks formulas', () => {
   const csv = L.toCSV([rec({ party: '=SUM(A1)', note: 'a "b", c' })]);
   assert.ok(csv.includes("'=SUM(A1)") && csv.includes('"a ""b"", c"'));
+});
+
+const com = (o = {}) => ({ id: 'cabcdefgh', name: 'Car loan', amount: 50000, day: 31, start: '2026-11', end: '2027-01-31', category: 'transport', kind: 'online', note: '', made: 1, ...o });
+test('commitments run from the first month to the end date', () => {
+  assert.deepEqual(['2026-10', '2026-11', '2027-01', '2027-02'].map(m => L.turn(com(), m)), [0, 1, 3, 0]);
+  assert.equal(L.turn(com({ end: '' }), '2040-01'), 159);
+});
+test('end date counts payments', () => {
+  assert.equal(L.turns(com()), 3);
+  assert.equal(L.turns(com({ end: '2027-01-30' })), 2); // ends before the last due day
+  assert.equal(L.turns(com({ end: '' })), 0);
+  assert.equal(L.endAfter(com(), 4), '2027-02-28');
+  for (const n of [1, 6, 12, 60]) assert.equal(L.turns(com({ end: L.endAfter(com(), n) })), n);
+});
+test('due day fits short months', () => {
+  assert.equal(L.dueDay(com(), '2027-02'), '2027-02-28');
+  assert.equal(L.dueDay(com(), '2028-02'), '2028-02-29');
+});
+test('paying writes one record and marks that month only', () => {
+  const c = com({ day: 5, end: '' }), pay = L.payment(c, '2026-12', now);
+  assert.deepEqual(L.cleanRecord(pay), pay);
+  assert.equal(L.payment(c, '2026-12', now).id, pay.id);
+  const p = L.plan([c, com({ id: 'czzzzzzzz', name: 'Rent', day: 25 })], [{ ...pay, amount: 51000 }], '2026-12', now);
+  assert.deepEqual([p.all, p.done, p.toPay], [101000, 51000, 50000]);
+  assert.deepEqual(p.items.map(i => [i.c.name, !!i.paid, i.days]), [['Rent', false, 3], ['Car loan', true, -17]]);
+  assert.equal(L.plan([c], [pay], '2027-01', now).toPay, 50000);
+  assert.equal(L.payment(c, '2026-11', now).at, '2026-11-05T12:00');
+});
+test('Pundi mentions what is due', () => {
+  const s = { currency: 'RM', limit: 0 };
+  assert.match(L.pundiSays([], s, now, [com({ day: 23 })])[1], /due tomorrow/);
+  assert.equal(L.pundiSays([rec()], s, now, [com({ day: 2 })])[0], 'worried');
+});
+test('commitments from a backup are checked', () => {
+  assert.deepEqual(L.cleanCommitment(com()), com());
+  for (const bad of [{ name: ' ' }, { day: 0 }, { day: 32 }, { amount: 1.5 }, { start: '2026-13' }, { end: '2026-11-30x' }, { end: '2027-02-31' }, { end: '2026-11-01' }]) assert.equal(L.cleanCommitment(com(bad)), null);
+  assert.match(L.newId('c'), /^c[\w-]{6,24}$/);
+});
+
+test('regulars are what comes up more than once, newest amount', () => {
+  const list = [rec({ id: 'r1', amount: 650 }), rec({ id: 'r2', amount: 600, at: '2026-12-20T08:00' }), rec({ id: 'r3', party: 'Once' }),
+    rec({ id: 'r4', party: 'Old', at: '2026-05-01T08:00' }), rec({ id: 'r5', party: 'Old', at: '2026-05-02T08:00' }),
+    rec({ id: 'rpay-cabc-2026-12', party: 'Rent' }), rec({ id: 'rpay-cabc-2026-11', party: 'Rent' })];
+  assert.deepEqual(L.regulars(list, now).map(r => [r.party, r.amount]), [['Mak Cik stall', 650]]);
+});
+test('a running month is compared with the same days of the last one', () => {
+  const list = [rec({ amount: 1000 }), rec({ at: '2026-11-22T10:00', amount: 1500 }), rec({ at: '2026-11-25T10:00', amount: 9000 }), rec({ at: '2026-10-31T10:00', amount: 500 })];
+  assert.deepEqual(L.versus(list, '2026-12', now), { before: '2026-11', running: true, more: -500 });
+  assert.deepEqual(L.versus(list, '2026-11', now), { before: '2026-10', running: false, more: 10000 });
+  assert.equal(L.versus(list, '2026-10', now), null);
+});
+test('the daily allowance sets commitments aside', () => {
+  const c = L.cleanCommitment({ id: 'cabcdefgh', name: 'Rent', amount: 50000, day: 28, start: '2026-12' });
+  const a = L.allowance([rec({ amount: 10000 })], [c], 100000, now); // 400.00 free over 10 days, today included
+  assert.deepEqual([a.free, a.days, a.perDay, a.until], [40000, 10, 4000, '2026-12-31']);
+  assert.equal(L.allowance([rec({ amount: 60000 })], [c], 100000, now).perDay, 0);
+  const paid = L.payment(c, '2026-12', now);
+  assert.equal(L.allowance([rec({ amount: 10000 }), paid], [c], 100000, now).perDay, 4000); // paying it changes nothing
+});
+test('starting money counts, and names are suggested while typing', () => {
+  assert.equal(L.moneyLeft([rec()], L.cleanSettings({ start: 10000 })), 8750);
+  assert.equal(L.cleanSettings({ start: -5 }).start, 0);
+  const list = [rec(), rec({ party: 'Mydin' })];
+  assert.deepEqual(L.recentParties(list, 'out', 'my').map(r => r.party), ['Mydin']);
+  assert.deepEqual(L.recentParties(list, 'out', 'mydin'), []);
+  assert.equal(L.search(list, { cat: 'food', party: 'Mydin' }).length, 1);
 });
