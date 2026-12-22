@@ -1,20 +1,10 @@
-# For your own computer. On Coolify, use the Dockerfile and a Coolify Postgres instead: see README.md.
-#   docker compose up -d db      just the database, for npm run dev
-#   docker compose up --build    the whole thing, at http://localhost:3000
+# For a server such as Coolify. The app only: the database is its own resource, so it can be changed and backed up by itself.
+# Do not write the address here. Set DATABASE_URL under Environment Variables in Coolify.
 services:
   app:
     build: .
-    ports: ["3000:3000"]
+    restart: unless-stopped
+    expose: ["3000"]
     environment:
-      DATABASE_URL: postgres://seduit:seduit@db:5432/seduit
+      DATABASE_URL: ${DATABASE_URL:?}
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
-    depends_on:
-      db: { condition: service_healthy }
-  db:
-    image: postgres:17-alpine
-    ports: ["127.0.0.1:5432:5432"]
-    environment: { POSTGRES_USER: seduit, POSTGRES_PASSWORD: seduit, POSTGRES_DB: seduit }
-    volumes: [db:/var/lib/postgresql/data]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U seduit"], interval: 3s, retries: 20 }
-volumes:
-  db:
